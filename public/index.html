@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>默契桥 / Mute Sync</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -106,15 +107,8 @@
     </div>
 
     <!-- Mobile / Touch Floating Controls -->
-    <div id="touch-controls" class="fixed inset-x-0 bottom-0 px-4 pb-3 flex items-end justify-between pointer-events-none z-20"
+    <div id="touch-controls" class="fixed inset-x-0 bottom-0 px-4 pb-3 flex items-end justify-end pointer-events-none z-20"
          style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
-      <!-- Left D-Pad -->
-      <div class="flex items-center gap-2 pointer-events-auto">
-        <button data-key="left" class="touch-btn w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-[#3F3A34]">◀</button>
-        <button data-key="down" class="touch-btn w-12 h-12 rounded-2xl flex items-center justify-center text-lg font-bold text-[#3F3A34]">▼</button>
-        <button data-key="right" class="touch-btn w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-[#3F3A34]">▶</button>
-      </div>
-
       <!-- Right Jump + Emotes -->
       <div class="flex flex-col items-end gap-2 pointer-events-auto">
         <div class="flex items-center gap-2">
@@ -122,7 +116,6 @@
           <button data-emote="2" class="touch-btn w-11 h-11 rounded-full flex items-center justify-center text-lg font-bold text-[#EF4444]">✕</button>
           <button data-emote="3" class="touch-btn w-11 h-11 rounded-full flex items-center justify-center text-lg font-bold text-[#F59E0B]">?</button>
         </div>
-        <button data-key="jump" class="touch-btn w-20 h-14 rounded-2xl flex items-center justify-center text-base font-bold text-[#3F3A34] bg-[#FFE8E4]">⤒</button>
       </div>
     </div>
   </main>
@@ -239,38 +232,52 @@
       emote3: () => beep(460, 0.16, 'triangle', 0.08, 720)
     };
 
-    // ---------- 4. Multiplayer Room (BroadcastChannel + URL Hash) ----------
-    let roomId = 'lobby-v1';
-    const hashMatch = location.hash.match(/room=([a-zA-Z0-9_-]+)/);
-    if (hashMatch) roomId = hashMatch[1];
-    else location.hash = 'room=' + roomId;
+    // ---------- 4. 联机 (MQTT over WebSocket，纯静态页面可用) ----------
+    let roomId = (location.hash.match(/room=([a-zA-Z0-9_-]+)/) || [])[1];
+    if (!roomId) { roomId = Math.random().toString(36).slice(2, 10); history.replaceState(null, '', '#room=' + roomId); }
+    window.addEventListener('hashchange', () => location.reload());
 
     const myId = Math.random().toString(36).slice(2, 9);
-    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('mute-sync-' + roomId) : null;
-    let useAI = true;
-    let lastPeerSeen = 0;
+    const topic = 'mute-sync-v1/' + roomId;
+    let peerId = null, useAI = true, lastPeerSeen = 0, levelSeed = 1;
+    // ID 较小的一方是房主：控制左侧/下层角色
+    const isHost = () => !peerId || myId < peerId;
 
-    function broadcast(msg) {
-      if (channel) {
-        try { channel.postMessage({ ...msg, from: myId }); } catch (e) {}
-      }
+    const client = window.mqtt ? mqtt.connect('wss://broker.emqx.io:8084/mqtt') : null;
+    if (client) {
+      client.on('connect', () => client.subscribe(topic, { qos: 1 }));
+      client.on('message', (_, payload) => {
+        let d; try { d = JSON.parse(payload); } catch (e) { return; }
+        onPeer(d);
+      });
     }
 
-    if (channel) {
-      channel.onmessage = (ev) => {
-        const d = ev.data;
-        if (!d || d.from === myId) return;
-        lastPeerSeen = performance.now();
-        if (useAI) { useAI = false; updateRoomUI(); }
-        if (d.type === 'state') {
-          buddy.x = d.x; buddy.y = d.y; buddy.vx = d.vx; buddy.vy = d.vy;
-          buddy.facing = d.facing; buddy.crouch = d.crouch; buddy.ready = d.ready;
-        } else if (d.type === 'emote') {
-          triggerEmote(buddy, d.kind, d.emph, true);
-        } else if (d.type === 'level') {
-          loadLevel(d.level, true);
+    function broadcast(msg) {
+      if (client && client.connected) client.publish(topic, JSON.stringify({ ...msg, from: myId }), { qos: msg.type === 'state' ? 0 : 1 });
+    }
+
+    function onPeer(d) {
+      if (!d || d.from === myId || (peerId && d.from !== peerId)) return; // 只认一个队友
+      lastPeerSeen = performance.now();
+      if (!peerId) {
+        peerId = d.from; useAI = false; updateRoomUI();
+        if (isHost()) loadLevel(currentLevel); // 房主下发关卡，双方对齐
+      }
+      if (d.type === 'level') {
+        if (d.level !== currentLevel || d.seed !== levelSeed) loadLevel(d.level, true, d.seed);
+        return;
+      }
+      if (d.lvl !== undefined && (d.lvl !== currentLevel || d.seed !== levelSeed)) return; // 丢弃旧关卡消息
+      if (d.type === 'state') {
+        for (const k of ['x', 'y', 'vx', 'vy', 'facing', 'crouch', 'ready']) buddy[k] = d[k];
+        if (!isHost()) { // 机关计时以房主为准
+          if (d.spike !== undefined) levelState.spikeTimer = d.spike;
+          if (d.laser !== undefined) levelState.laserTimer = d.laser;
         }
-      };
+      } else if (d.type === 'emote') triggerEmote(buddy, d.kind, d.emph, true);
+      else if (d.type === 'valve') applyValve(d.idx);
+      else if (d.type === 'slab') levelState.slabs[d.i].fallen = true;
+      else if (d.type === 'open') levelState.door.open = true;
     }
 
     // ---------- 5. Players & Particles ----------
@@ -302,7 +309,10 @@
     let levelState = {};
     let levelClearTimer = 0;
 
-    function loadLevel(n, fromRemote = false) {
+    function loadLevel(n, fromRemote = false, seed = (Math.imul(levelSeed, 1103515245) + 12345 + n) >>> 0) {
+      levelSeed = seed;
+      let a = seed;
+      const rand = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       currentLevel = n;
       levelClearTimer = 0;
       particles = [];
@@ -326,7 +336,7 @@
           startCountdown: 0
         };
       } else if (n === 1) {
-        const trapIdx = Math.floor(Math.random() * 3);
+        const trapIdx = Math.floor(rand() * 3);
         const safeIdx = (trapIdx + 1) % 3;
         me.x = 80; me.y = 390; me.safeX = 80; me.safeY = 390;
         buddy.x = 90; buddy.y = 210; buddy.safeX = 90; buddy.safeY = 210;
@@ -344,7 +354,7 @@
         };
       } else if (n === 2) {
         const colors = ['#FF6B6B', '#4D96FF', '#4ADE80'];
-        const seq = [0, 1, 2].sort(() => Math.random() - 0.5).slice(0, 2);
+        const seq = [0, 1, 2].sort(() => rand() - 0.5).slice(0, 2);
         me.x = 120; me.y = 400; me.safeX = 120; me.safeY = 400;
         buddy.x = 160; buddy.y = 180; buddy.safeX = 160; buddy.safeY = 180;
         levelState = {
@@ -377,8 +387,8 @@
           door: { x: 865, y: 148, w: 54, h: 72, open: true }
         };
       } else if (n === 4) {
-        const lTrap = Math.floor(Math.random() * 3);
-        const rTrap = Math.floor(Math.random() * 3);
+        const lTrap = Math.floor(rand() * 3);
+        const rTrap = Math.floor(rand() * 3);
         me.x = 70; me.y = 400; me.safeX = 70; me.safeY = 400;
         buddy.x = 890; buddy.y = 400; buddy.safeX = 890; buddy.safeY = 400;
         levelState = {
@@ -401,7 +411,7 @@
           door: { x: 473, y: 388, w: 54, h: 72, open: false }
         };
       } else if (n === 6) {
-        const idxs = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+        const idxs = [0, 1, 2, 3, 4].sort(() => rand() - 0.5);
         const traps = new Set([idxs[0], idxs[1]]);
         me.x = 60; me.y = 390; me.safeX = 60; me.safeY = 390;
         buddy.x = 60; buddy.y = 210; buddy.safeX = 60; buddy.safeY = 210;
@@ -419,7 +429,7 @@
         };
       } else if (n === 7) {
         const colors = ['#FF6B6B', '#4D96FF', '#4ADE80'];
-        const seq = [0, 1, 2].sort(() => Math.random() - 0.5);
+        const seq = [0, 1, 2].sort(() => rand() - 0.5);
         me.x = 120; me.y = 400; me.safeX = 120; me.safeY = 400;
         buddy.x = 160; buddy.y = 180; buddy.safeX = 160; buddy.safeY = 180;
         levelState = {
@@ -452,8 +462,8 @@
           door: { x: 865, y: 148, w: 54, h: 72, open: true }
         };
       } else if (n === 9) {
-        const lOrder = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
-        const rOrder = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+        const lOrder = [0, 1, 2, 3].sort(() => rand() - 0.5);
+        const rOrder = [0, 1, 2, 3].sort(() => rand() - 0.5);
         const lTraps = new Set([lOrder[0], lOrder[1]]);
         const rTraps = new Set([rOrder[0], rOrder[1]]);
         me.x = 55; me.y = 400; me.safeX = 55; me.safeY = 400;
@@ -468,7 +478,7 @@
         };
       } else if (n === 10) {
         const colors = ['#FF6B6B', '#4D96FF', '#4ADE80'];
-        const seq = [0, 1, 2].sort(() => Math.random() - 0.5);
+        const seq = [0, 1, 2].sort(() => rand() - 0.5);
         me.x = 90; me.y = 400; me.safeX = 90; me.safeY = 400;
         buddy.x = 850; buddy.y = 400; buddy.safeX = 850; buddy.safeY = 400;
         levelState = {
@@ -490,8 +500,11 @@
         };
       }
 
+      if (!isHost()) { // 队友方：和房主交换出生点
+        for (const k of ['x', 'y', 'safeX', 'safeY']) [me[k], buddy[k]] = [buddy[k], me[k]];
+      }
       updateHUD();
-      if (!fromRemote) broadcast({ type: 'level', level: n });
+      if (!fromRemote) broadcast({ type: 'level', level: n, seed });
     }
 
     // ---------- 7. Input & Touch Controls ----------
@@ -575,6 +588,44 @@
     document.querySelectorAll('[data-emote]').forEach(btn => {
       btn.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerEmote(me, Number(btn.dataset.emote)); });
     });
+
+    // 触屏手势：左右滑动移动，上滑跳跃，下滑下蹲/拉阀门
+    const swipeArea = document.querySelector('main');
+    const fingers = new Map();
+    let moveId = null;
+    swipeArea.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || e.target.closest('button, #victory-overlay')) return;
+      e.preventDefault(); ensureAudio();
+      swipeArea.setPointerCapture(e.pointerId);
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, jumped: false });
+      if (moveId === null) moveId = e.pointerId;
+    });
+    swipeArea.addEventListener('pointermove', (e) => {
+      const f = fingers.get(e.pointerId);
+      if (!f) return;
+      const dx = e.clientX - f.x, dy = e.clientY - f.y;
+      // 上滑一次跳一次，手指往回放低后可以再次上滑
+      if (!f.jumped && dy < -28) {
+        f.jumped = true; f.y = e.clientY;
+        keys.jump = true; setTimeout(() => { keys.jump = false; }, 150);
+      } else if (f.jumped) {
+        if (dy > 12) { f.jumped = false; f.y = e.clientY; }
+        else if (dy < 0) f.y = e.clientY;
+      }
+      if (e.pointerId !== moveId) return;
+      keys.left = dx < -14; keys.right = dx > 14;
+      if (Math.abs(dx) > 44) f.x = e.clientX - Math.sign(dx) * 44; // 起点跟随手指，反向更灵敏
+      const down = !f.jumped && dy > 34 && dy > Math.abs(dx);
+      if (down && !keys.down) tryInteractValve();
+      keys.down = down;
+    });
+    const liftFinger = (e) => {
+      if (!fingers.delete(e.pointerId) || e.pointerId !== moveId) return;
+      moveId = null;
+      keys.left = keys.right = keys.down = false;
+    };
+    swipeArea.addEventListener('pointerup', liftFinger);
+    swipeArea.addEventListener('pointercancel', liftFinger);
 
     // ---------- 8. Smart AI Buddy Logic ----------
     function handleAIResponseToMyEmote(kind, obj) {
@@ -689,6 +740,15 @@
       const cx = me.x + me.w * 0.5;
       for (const v of levelState.valves) {
         if (Math.abs(cx - v.x) < 48 && Math.abs((me.y + me.h) - v.y) < 35) {
+          broadcast({ type: 'valve', idx: v.idx, lvl: currentLevel, seed: levelSeed });
+          applyValve(v.idx);
+          break;
+        }
+      }
+    }
+
+    function applyValve(idx) {
+          const v = levelState.valves[idx];
           if (v.idx === levelState.seq[levelState.step]) {
             v.pulled = true;
             levelState.step++;
@@ -705,9 +765,6 @@
             Sound.fail();
             if (useAI) triggerEmote(buddy, 2, true, true);
           }
-          break;
-        }
-      }
     }
 
     // ---------- 9. Physics & Update ----------
@@ -751,8 +808,9 @@
       // Mirror Hall laser wall divider
       if ((currentLevel === 4 || currentLevel === 9) && !levelState.laserOpen) {
         const wallX = 500;
-        if (p.isMe && p.x + p.w > wallX - 8) p.x = wallX - 8 - p.w;
-        if (!p.isMe && p.x < wallX + 8) p.x = wallX + 8;
+        const onLeft = p.isMe === isHost();
+        if (onLeft && p.x + p.w > wallX - 8) p.x = wallX - 8 - p.w;
+        if (!onLeft && p.x < wallX + 8) p.x = wallX + 8;
       }
 
       const solids = [...(levelState.platforms || [])];
@@ -768,7 +826,7 @@
         if (p.x + p.w > s.x && p.x < s.x + s.w && p.vy >= 0 && p.y + p.h >= s.y && p.y + p.h - p.vy * dt <= s.y + 18) {
           p.y = s.y - p.h; p.vy = 0; p.onGround = true;
           if (!wasGround) { p.squashX = 1.22; p.squashY = 0.8; Sound.land(); }
-          if (s.slab && s.slab.trap) { s.slab.fallen = true; Sound.fail(); }
+          if (s.slab && s.slab.trap) { if (!s.slab.fallen) broadcast({ type: 'slab', i: levelState.slabs.indexOf(s.slab), lvl: currentLevel, seed: levelSeed }); s.slab.fallen = true; Sound.fail(); }
         }
       }
 
@@ -791,6 +849,7 @@
       updateAI(dt);
       updatePlayer(me, dt);
       if (useAI) updatePlayer(buddy, dt);
+      else if (buddy.emote && (buddy.emote.timer -= dt) <= 0) buddy.emote = null;
 
       // Update particles & rings
       particles = particles.filter(pt => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt; return pt.life > 0; });
@@ -798,10 +857,10 @@
 
       // Broadcast my state
       syncTick += dt;
-      if (syncTick > 0.04) {
+      if (syncTick > 0.05) {
         syncTick = 0;
-        broadcast({ type: 'state', x: me.x, y: me.y, vx: me.vx, vy: me.vy, facing: me.facing, crouch: me.crouch, ready: me.ready });
-        if (!useAI && performance.now() - lastPeerSeen > 4000) { useAI = true; updateRoomUI(); }
+        broadcast({ type: 'state', x: me.x, y: me.y, vx: me.vx, vy: me.vy, facing: me.facing, crouch: me.crouch, ready: me.ready, lvl: currentLevel, seed: levelSeed, spike: levelState.spikeTimer, laser: levelState.laserTimer });
+        if (!useAI && performance.now() - lastPeerSeen > 4000) { useAI = true; peerId = null; updateRoomUI(); loadLevel(currentLevel); }
       }
 
       if (levelClearTimer > 0) {
@@ -836,10 +895,13 @@
         }
         if (hitsDoor(me, levelState.door)) triggerLevelClear();
       } else if (currentLevel === 4 || currentLevel === 9) {
-        for (const pl of levelState.leftPlates) {
-          if (me.x + me.w > pl.x + 8 && me.x < pl.x + pl.w - 8 && me.y + me.h >= pl.y - 4) {
+        const L = isHost() ? me : buddy, R = isHost() ? buddy : me;
+        const sides = [[L, levelState.leftPlates]];
+        if (!useAI) sides.push([R, levelState.rightPlates]);
+        for (const [who, plates] of sides) for (const pl of plates) {
+          if (who.x + who.w > pl.x + 8 && who.x < pl.x + pl.w - 8 && who.y + who.h >= pl.y - 4) {
             if (!pl.trap && !pl.locked) { pl.locked = true; Sound.click(); spawnDust(pl.x + pl.w * 0.5, pl.y, 8, '#4ADE80'); }
-            else if (pl.trap && pl.burn <= 0) { pl.burn = 0.8; me.bubbleTimer = 0.7; Sound.fail(); }
+            else if (pl.trap && pl.burn <= 0) { pl.burn = 0.8; who.bubbleTimer = who.isMe ? 0.7 : 0; Sound.fail(); }
           }
           if (pl.burn > 0) pl.burn -= dt;
         }
@@ -858,11 +920,13 @@
         const tSec = performance.now() / 1000;
         const canSync = currentLevel === 5 || levelState.valvesDone;
         if (laserOpen && canSync) {
-          if (me.x + me.w > lp.x && me.x < lp.x + lp.w && me.y + me.h >= lp.y - 6) lp.hitTime = tSec;
-          if (buddy.x + buddy.w > rp.x && buddy.x < rp.x + rp.w && buddy.y + buddy.h >= rp.y - 6) rp.hitTime = tSec;
+          const L = isHost() ? me : buddy, R = isHost() ? buddy : me;
+          if (L.x + L.w > lp.x && L.x < lp.x + lp.w && L.y + L.h >= lp.y - 6) lp.hitTime = tSec;
+          if (R.x + R.w > rp.x && R.x < rp.x + rp.w && R.y + R.h >= rp.y - 6) rp.hitTime = tSec;
           const win = levelState.syncWindow || 0.85;
           if (Math.abs(lp.hitTime - rp.hitTime) < win && tSec - lp.hitTime < win + 0.05 && !levelState.door.open) {
             levelState.door.open = true; Sound.doorOpen();
+            broadcast({ type: 'open', lvl: currentLevel, seed: levelSeed });
             spawnDust(levelState.door.x + 27, levelState.door.y + 36, 16, '#4ADE80');
           }
         }
@@ -1011,16 +1075,17 @@
         drawDoor(levelState.door);
       } else if (currentLevel === 4 || currentLevel === 9) {
         if (!levelState.laserOpen) { ctx.fillStyle = 'rgba(255,107,107,0.22)'; ctx.fillRect(496, 0, 8, 460); }
-        for (const pl of levelState.leftPlates) {
-          roundRect(pl.x, pl.y, pl.w, pl.h, 6);
-          ctx.fillStyle = pl.locked ? '#4ADE80' : (pl.burn > 0 ? '#FF6B6B' : '#D7CFC0'); ctx.fill();
-        }
-        for (const pl of levelState.rightPlates) {
-          roundRect(pl.x, pl.y, pl.w, pl.h, 6);
-          ctx.fillStyle = pl.locked ? '#4ADE80' : (pl.trap ? '#FFE0DC' : '#D7CFC0'); ctx.fill();
-          ctx.font = '700 16px Fredoka, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillStyle = pl.trap ? '#FF6B6B' : '#38C172';
-          ctx.fillText(pl.trap ? '×' : '●', pl.x + pl.w * 0.5, pl.y - 12);
+        // 每人只能看到队友那一侧的陷阱
+        for (const [plates, show] of [[levelState.leftPlates, !isHost()], [levelState.rightPlates, isHost()]]) {
+          for (const pl of plates) {
+            roundRect(pl.x, pl.y, pl.w, pl.h, 6);
+            ctx.fillStyle = pl.locked ? '#4ADE80' : pl.burn > 0 ? '#FF6B6B' : (show && pl.trap ? '#FFE0DC' : '#D7CFC0'); ctx.fill();
+            if (show) {
+              ctx.font = '700 16px Fredoka, sans-serif'; ctx.textAlign = 'center';
+              ctx.fillStyle = pl.trap ? '#FF6B6B' : '#38C172';
+              ctx.fillText(pl.trap ? '×' : '●', pl.x + pl.w * 0.5, pl.y - 12);
+            }
+          }
         }
         drawDoor(levelState.door);
       } else if (currentLevel === 5 || currentLevel === 10) {
@@ -1082,7 +1147,7 @@
     function updateRoomUI() {
       const txt = document.getElementById('ui-room-text');
       const dot = document.getElementById('ui-dot');
-      if (txt) txt.textContent = t().roomLabel(2);
+      if (txt) txt.textContent = t().roomLabel(useAI ? 1 : 2);
       if (dot) dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (useAI ? 'bg-[#F59E0B]' : 'bg-[#4ADE80] animate-pulse');
     }
 
@@ -1121,7 +1186,7 @@
     document.getElementById('btn-mute').addEventListener('click', (e) => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; });
     document.getElementById('btn-reset').addEventListener('click', () => loadLevel(currentLevel));
     document.getElementById('btn-play-again').addEventListener('click', () => loadLevel(0));
-    document.getElementById('btn-ready').addEventListener('click', () => { me.ready = !me.ready; triggerEmote(me, 1); updateReadyBtn(); });
+    document.getElementById('btn-ready').addEventListener('click', () => { triggerEmote(me, 1); updateReadyBtn(); });
 
     // Share Link Copy (safe fallback with execCommand)
     document.getElementById('btn-room').addEventListener('click', () => {
