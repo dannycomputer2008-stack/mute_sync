@@ -500,6 +500,10 @@
         };
       }
 
+      // 颜色跟随身份：房主红色，队友蓝色，两台设备看到的一致
+      const red = ['#FF8A7A', '#C95446'], blue = ['#6EC5FF', '#3A89C9'];
+      [me.color, me.borderColor] = isHost() ? red : blue;
+      [buddy.color, buddy.borderColor] = isHost() ? blue : red;
       if (!isHost()) { // 队友方：和房主交换出生点
         for (const k of ['x', 'y', 'safeX', 'safeY']) [me[k], buddy[k]] = [buddy[k], me[k]];
       }
