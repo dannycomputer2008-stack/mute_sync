@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>默契桥 / Mute Sync</title>
+  <title>果冻派对 / Jelly Party</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,6 +25,7 @@
       touch-action: none;
     }
     .touch-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(63,58,52,0.22); }
+    .lvl-pill.disabled-lvl { opacity: 0.4; pointer-events: none; }
     @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
       #touch-controls { display: none !important; }
     }
@@ -40,34 +41,38 @@
           style="padding-top: max(0.5rem, env(safe-area-inset-top));">
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
       <div class="bg-white/90 border-2 border-[#E7E1D6] rounded-full px-3 py-1 flex items-center gap-1.5 pill-shadow shrink-0">
-        <span id="ui-title" class="text-xs sm:text-sm font-bold text-[#3F3A34]">默契桥</span>
+        <span id="ui-title" class="text-xs sm:text-sm font-bold text-[#3F3A34]">果冻派对 · Jelly Party</span>
         <span id="ui-level" class="text-[11px] sm:text-xs font-bold bg-[#FF8A7A] text-white px-2 py-0.5 rounded-full">0</span>
       </div>
 
-      <!-- Room / Online Pill (Always visible on mobile & desktop, click to share) -->
-      <button id="btn-room" class="flex items-center gap-1.5 bg-white/90 hover:bg-white border-2 border-[#E7E1D6] rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-[#4A453E] transition pill-shadow shrink-0" title="Share Room Link">
-        <span id="ui-dot" class="w-2 h-2 rounded-full bg-[#4ADE80] animate-pulse shrink-0"></span>
-        <span id="ui-room-text" class="hidden sm:inline">2</span>
-        <svg class="w-3.5 h-3.5 opacity-80 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-        <span id="ui-share" class="hidden md:inline">分享</span>
+      <!-- Room / Lobby Button -->
+      <button id="btn-room" class="flex items-center gap-1.5 bg-white/90 hover:bg-white border-2 border-[#E7E1D6] rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-[#4A453E] transition pill-shadow shrink-0" title="大厅 / 分享">
+        <span id="ui-dot" class="w-2 h-2 rounded-full bg-[#F59E0B] shrink-0"></span>
+        <span id="ui-room-text" class="hidden sm:inline">大厅</span>
+        <span id="ui-demo-tag" class="hidden xl:inline text-[10px] text-[#8C8377] font-semibold">MQTT演示</span>
+      </button>
+
+      <button id="btn-share" class="bg-white/90 hover:bg-white border-2 border-[#E7E1D6] rounded-full px-2.5 py-1 text-[11px] sm:text-xs font-bold text-[#4A453E] pill-shadow shrink-0">
+        <span id="ui-share">分享</span>
       </button>
     </div>
 
     <!-- Right Controls -->
     <div class="flex items-center gap-1 sm:gap-2 min-w-0">
-      <!-- Level Jump Pills (0 - 10, scrollable on narrow phones) -->
-      <div class="flex items-center bg-white/75 border-2 border-[#E7E1D6] rounded-full p-0.5 gap-0.5 pill-shadow overflow-x-auto no-scrollbar min-w-0 max-w-[84px] sm:max-w-[150px] lg:max-w-none">
-        <button data-goto="0" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">0</button>
-        <button data-goto="1" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">1</button>
-        <button data-goto="2" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">2</button>
-        <button data-goto="3" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">3</button>
-        <button data-goto="4" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">4</button>
-        <button data-goto="5" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">5</button>
-        <button data-goto="6" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">6</button>
-        <button data-goto="7" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">7</button>
-        <button data-goto="8" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">8</button>
-        <button data-goto="9" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">9</button>
-        <button data-goto="10" class="lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">10</button>
+      <!-- Level Jump Pills (0 - 11, disabled during active match) -->
+      <div id="lvl-bar" class="flex items-center bg-white/75 border-2 border-[#E7E1D6] rounded-full p-0.5 gap-0.5 pill-shadow overflow-x-auto no-scrollbar min-w-0 max-w-[92px] sm:max-w-[170px] lg:max-w-none">
+        <button data-goto="0" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">0</button>
+        <button data-goto="1" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">1</button>
+        <button data-goto="2" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">2</button>
+        <button data-goto="3" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">3</button>
+        <button data-goto="4" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">4</button>
+        <button data-goto="5" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">5</button>
+        <button data-goto="6" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">6</button>
+        <button data-goto="7" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">7</button>
+        <button data-goto="8" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">8</button>
+        <button data-goto="9" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">9</button>
+        <button data-goto="10" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">10</button>
+        <button data-goto="11" class="lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0">11</button>
       </div>
 
       <button id="btn-lang" class="bg-white/90 hover:bg-white border-2 border-[#E7E1D6] rounded-full px-2.5 py-1 text-[11px] sm:text-xs font-bold text-[#4A453E] pill-shadow shrink-0">中/EN</button>
@@ -83,24 +88,102 @@
     <div id="stage-wrap" class="relative w-full h-full flex items-center justify-center">
       <canvas id="gameCanvas" class="rounded-3xl border-[3px] border-[#E7E1D6] bg-[#FFFDF9] shadow-lg max-w-full max-h-full"></canvas>
 
-      <!-- Lobby Ready Button (only shown on Level 0) -->
-      <button id="btn-ready" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 bg-[#FF8A7A] hover:bg-[#F57463] text-white font-bold px-6 py-2.5 rounded-full border-[3px] border-[#E06150] shadow-[0_4px_0_#E06150] active:translate-y-1 active:shadow-none transition z-10 text-sm sm:text-base">
-        准备 (1)
-      </button>
+      <!-- Room List Overlay -->
+      <div id="room-list-overlay" class="absolute inset-0 bg-[#F6F1E7]/92 backdrop-blur-sm rounded-3xl flex items-center justify-center p-3 sm:p-6 z-20">
+        <div class="w-full max-w-3xl bg-[#FFFDF9] border-[3px] border-[#E7E1D6] rounded-3xl p-4 sm:p-6 shadow-xl flex flex-col max-h-full">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-[#3F3A34]">果冻派对 · Jelly Party</h1>
+              <p class="text-[11px] sm:text-xs text-[#7B7267]">纯前端 MQTT 演示级联机（非强安全密码） · 单局上限 6 人 · 断线 30s 占坑</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-open-create" class="bg-[#FF8A7A] hover:bg-[#F57463] text-white font-bold px-4 py-2 rounded-full border-2 border-[#E06150] shadow-[0_3px_0_#E06150] text-xs sm:text-sm">
+                + 新建房间
+              </button>
+              <button id="btn-quick-solo" class="bg-white hover:bg-[#F6F1E7] text-[#3F3A34] font-bold px-3.5 py-2 rounded-full border-2 border-[#E7E1D6] text-xs sm:text-sm">
+                单人试玩
+              </button>
+            </div>
+          </div>
 
-      <!-- Toast for copied link -->
-      <div id="toast" class="hidden absolute top-4 left-1/2 -translate-x-1/2 bg-[#3F3A34] text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg z-30">
+          <div class="grid grid-cols-12 text-[11px] sm:text-xs font-bold text-[#7B7267] px-3 py-1.5 border-b-2 border-[#EFE9DF]">
+            <div class="col-span-5">房间名称</div>
+            <div class="col-span-2 text-center">人数</div>
+            <div class="col-span-2 text-center">密码</div>
+            <div class="col-span-3 text-right">操作</div>
+          </div>
+
+          <div id="room-list-body" class="flex-1 overflow-y-auto divide-y divide-[#EFE9DF] my-1 min-h-[160px] max-h-[300px]">
+            <div class="py-10 text-center text-xs text-[#8C8377]">正在同步房间目录… 也可直接点「新建房间」</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Create Room Modal -->
+      <div id="create-room-modal" class="hidden absolute inset-0 bg-[#3F3A34]/40 backdrop-blur-xs rounded-3xl flex items-center justify-center p-4 z-30">
+        <div class="bg-[#FFFDF9] border-[3px] border-[#E7E1D6] rounded-3xl p-6 w-full max-w-md shadow-2xl">
+          <h3 class="text-lg font-bold text-[#3F3A34] mb-4">新建房间</h3>
+          <div class="space-y-3 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-[#6E665B] mb-1">房间名称</label>
+              <input id="inp-room-name" type="text" maxlength="20" placeholder="例如：今晚开黑局" class="w-full px-3.5 py-2 rounded-xl border-2 border-[#E7E1D6] bg-white text-[#3F3A34] focus:outline-none focus:border-[#FF8A7A]" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-[#6E665B] mb-1">人数上限 (2–6)</label>
+                <select id="sel-room-max" class="w-full px-3 py-2 rounded-xl border-2 border-[#E7E1D6] bg-white text-[#3F3A34]">
+                  <option value="2">2 人</option>
+                  <option value="3">3 人</option>
+                  <option value="4" selected>4 人</option>
+                  <option value="5">5 人</option>
+                  <option value="6">6 人</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#6E665B] mb-1">4 位数字密码 (可选)</label>
+                <input id="inp-room-pwd" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="如 1234" class="w-full px-3.5 py-2 rounded-xl border-2 border-[#E7E1D6] bg-white text-[#3F3A34] focus:outline-none focus:border-[#FF8A7A]" />
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 mt-5">
+            <button id="btn-cancel-create" class="px-4 py-2 rounded-full border-2 border-[#E7E1D6] text-xs font-bold text-[#6E665B] bg-white">取消</button>
+            <button id="btn-confirm-create" class="px-5 py-2 rounded-full border-2 border-[#E06150] bg-[#FF8A7A] text-white text-xs font-bold shadow-[0_3px_0_#E06150]">创建并进入</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Password Modal -->
+      <div id="pwd-modal" class="hidden absolute inset-0 bg-[#3F3A34]/40 backdrop-blur-xs rounded-3xl flex items-center justify-center p-4 z-30">
+        <div class="bg-[#FFFDF9] border-[3px] border-[#E7E1D6] rounded-3xl p-6 w-full max-w-xs shadow-2xl text-center">
+          <h3 class="text-base font-bold text-[#3F3A34] mb-2">输入 4 位房间密码</h3>
+          <input id="inp-join-pwd" type="text" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full text-center tracking-[0.4em] text-lg font-bold px-3 py-2 rounded-xl border-2 border-[#E7E1D6] bg-white mb-3" />
+          <div class="flex justify-center gap-2">
+            <button id="btn-pwd-cancel" class="px-4 py-1.5 rounded-full border-2 border-[#E7E1D6] text-xs font-bold text-[#6E665B]">取消</button>
+            <button id="btn-pwd-ok" class="px-5 py-1.5 rounded-full border-2 border-[#E06150] bg-[#FF8A7A] text-white text-xs font-bold">进入</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Picker Strip (Room Floor 1) -->
+      <div id="color-picker-bar" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 bg-white/95 border-2 border-[#E7E1D6] rounded-full px-3 py-1.5 flex items-center gap-2 shadow-md z-10">
+        <span class="text-[11px] font-bold text-[#6E665B] pr-1">选色</span>
+        <div id="color-swatches" class="flex items-center gap-1.5"></div>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" class="hidden absolute top-4 left-1/2 -translate-x-1/2 bg-[#3F3A34] text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg z-40">
         链接已复制
       </div>
 
-      <!-- Victory Modal -->
-      <div id="victory-overlay" class="hidden absolute inset-0 bg-[#FFFDF9]/85 backdrop-blur-sm flex items-center justify-center z-30">
-        <div class="bg-white border-[3px] border-[#E7E1D6] rounded-3xl px-8 py-7 text-center shadow-xl max-w-sm mx-4">
-          <div class="text-5xl mb-2">🎉</div>
-          <h2 id="vic-title" class="text-2xl font-bold text-[#3F3A34] mb-1">默契满分！</h2>
-          <p id="vic-sub" class="text-sm text-[#7B7267] mb-5">全部 10 关已通关</p>
+      <!-- Victory / Settlement Overlay (transparent over lobby background) -->
+      <div id="victory-overlay" class="hidden absolute inset-0 bg-[#FFFDF9]/55 backdrop-blur-[2px] flex items-center justify-center z-30 p-4">
+        <div class="bg-white/95 border-[3px] border-[#E7E1D6] rounded-3xl px-6 py-6 text-center shadow-2xl max-w-lg w-full">
+          <div class="text-4xl mb-1">🎉</div>
+          <h2 id="vic-title" class="text-2xl font-bold text-[#3F3A34]">默契满分 · 全关结算</h2>
+          <p id="vic-sub" class="text-xs text-[#7B7267] mb-3">1–11 关已通关 · 已返回大厅 1 楼</p>
+          <div id="stats-table" class="text-left text-xs bg-[#FAF7F2] border-2 border-[#EFE9DF] rounded-2xl p-3 max-h-48 overflow-y-auto mb-4 space-y-1.5"></div>
           <button id="btn-play-again" class="bg-[#FF8A7A] hover:bg-[#F57463] text-white font-bold px-7 py-2.5 rounded-full border-[3px] border-[#E06150] shadow-[0_4px_0_#E06150] active:translate-y-1 active:shadow-none transition">
-            再玩一次
+            留在 1 楼继续
           </button>
         </div>
       </div>
@@ -109,7 +192,6 @@
     <!-- Mobile / Touch Floating Controls -->
     <div id="touch-controls" class="fixed inset-x-0 bottom-0 px-4 pb-3 flex items-end justify-end pointer-events-none z-20"
          style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
-      <!-- Right Jump + Emotes -->
       <div class="flex flex-col items-end gap-2 pointer-events-auto">
         <div class="flex items-center gap-2">
           <button data-emote="1" class="touch-btn w-11 h-11 rounded-full flex items-center justify-center text-lg font-bold text-[#22C55E]">✓</button>
@@ -127,11 +209,11 @@
       <kbd class="bg-[#EFE9DF] px-1.5 py-0.5 rounded">A</kbd>
       <kbd class="bg-[#EFE9DF] px-1.5 py-0.5 rounded">S</kbd>
       <kbd class="bg-[#EFE9DF] px-1.5 py-0.5 rounded">D</kbd>
-      <span id="ui-move">移动/下蹲</span>
+      <span id="ui-move">移动/下蹲/黏合</span>
     </div>
     <div class="flex items-center gap-1.5 bg-white/80 border-2 border-[#E7E1D6] rounded-full px-3 py-1 pill-shadow">
       <kbd class="bg-[#EFE9DF] px-2 py-0.5 rounded">Space</kbd>
-      <span id="ui-jump">跳跃</span>
+      <span id="ui-jump">跳跃/格挡/弹泡</span>
     </div>
     <div class="flex items-center gap-1.5">
       <button data-emote="1" class="bg-white/90 hover:bg-white border-2 border-[#E7E1D6] rounded-full px-3 py-1 text-[#22C55E] pill-shadow transition active:translate-y-0.5">1 ✓</button>
@@ -141,40 +223,11 @@
   </footer>
 
   <script>
-    // ---------- 1. Bilingual Localization Dictionary (No Hints, Pure Numbers/Titles) ----------
+    // ---------- 1. Localization ----------
     const I18N = {
-      zh: {
-        title: '默契桥',
-        reset: '重开',
-        share: '分享',
-        move: '移动/下蹲',
-        jump: '跳跃',
-        readyBtn: '准备 (1)',
-        readyCancel: '✓',
-        copied: '链接已复制',
-        roomLabel: (n) => `${n}`,
-        vicTitle: '默契满分！',
-        vicSub: '全部 10 关已通关',
-        playAgain: '再玩一次',
-        levels: Array.from({ length: 11 }, (_, i) => ({ name: String(i) }))
-      },
-      en: {
-        title: 'Mute Sync',
-        reset: 'Reset',
-        share: 'Share',
-        move: 'Move/Crouch',
-        jump: 'Jump',
-        readyBtn: 'Ready (1)',
-        readyCancel: '✓',
-        copied: 'Link copied',
-        roomLabel: (n) => `${n}`,
-        vicTitle: 'Perfect Sync!',
-        vicSub: 'All 10 stages cleared',
-        playAgain: 'Play Again',
-        levels: Array.from({ length: 11 }, (_, i) => ({ name: String(i) }))
-      }
+      zh: { title: '果冻派对 · Jelly Party', reset: '重开', share: '分享', move: '移动/下蹲/黏合', jump: '跳跃/格挡/弹泡', copied: '链接已复制', vicTitle: '默契满分 · 全关结算', vicSub: '1–11 关已通关 · 已返回大厅 1 楼', playAgain: '留在 1 楼继续' },
+      en: { title: 'Jelly Party · 果冻派对', reset: 'Reset', share: 'Share', move: 'Move/Crouch/Glue', jump: 'Jump/Block/Bounce', copied: 'Link copied', vicTitle: 'Perfect Sync · Final Stats', vicSub: 'Stages 1–11 Cleared · Returned to Lobby F1', playAgain: 'Stay on F1' }
     };
-
     let lang = 'zh';
     const t = () => I18N[lang];
 
@@ -198,9 +251,8 @@
     }
     window.addEventListener('resize', resizeCanvas);
 
-    // ---------- 3. Web Audio Synth ----------
-    let audioCtx = null;
-    let muted = false;
+    // ---------- 3. Audio ----------
+    let audioCtx = null, muted = false;
     function ensureAudio() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -211,13 +263,10 @@
     function beep(freq, dur, type = 'sine', vol = 0.08, endFreq = null) {
       if (muted || !audioCtx) return;
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, now);
       if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
-      gain.gain.setValueAtTime(vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(now); osc.stop(now + dur);
     }
@@ -232,287 +281,429 @@
       emote3: () => beep(460, 0.16, 'triangle', 0.08, 720)
     };
 
-    // ---------- 4. 联机 (MQTT over WebSocket，纯静态页面可用) ----------
-    let roomId = (location.hash.match(/room=([a-zA-Z0-9_-]+)/) || [])[1];
-    if (!roomId) { roomId = Math.random().toString(36).slice(2, 10); history.replaceState(null, '', '#room=' + roomId); }
-    window.addEventListener('hashchange', () => location.reload());
+    // ---------- 4. Colors (6 Unique Jelly Colors, No Hats) ----------
+    const PALETTE = [
+      { id: 'coral',  name: '珊瑚红', fill: '#FF8A7A', border: '#C95446' },
+      { id: 'sky',    name: '晴空蓝', fill: '#6EC5FF', border: '#3A89C9' },
+      { id: 'mint',   name: '薄荷绿', fill: '#4ADE80', border: '#15803D' },
+      { id: 'sun',    name: '柠檬黄', fill: '#FACC15', border: '#B45309' },
+      { id: 'grape',  name: '葡萄紫', fill: '#C084FC', border: '#7E22CE' },
+      { id: 'peach',  name: '蜜桃橙', fill: '#FB923C', border: '#C2410C' }
+    ];
 
-    const myId = Math.random().toString(36).slice(2, 9);
-    const topic = 'mute-sync-v1/' + roomId;
-    let peerId = null, useAI = true, lastPeerSeen = 0, levelSeed = 1, rev = 0;
-    // ID 较小的一方是房主：控制左侧/下层角色
-    const isHost = () => !peerId || myId < peerId;
-
+    // ---------- 5. Multiplayer & Room Directory (MQTT Demo) ----------
+    const myId = 'p_' + Math.random().toString(36).slice(2, 8);
+    const DIR_TOPIC = 'jelly-party-v1/dir';
     const client = window.mqtt ? mqtt.connect('wss://broker.emqx.io:8084/mqtt') : null;
+
+    let currentRoom = null; // { id, name, maxPlayers, pwd, hostId, joinOrder }
+    let roomTopic = null;
+    let directory = new Map(); // roomId -> meta
+    let roster = new Map(); // playerId -> { id, colorIdx, lastSeen, disconnectedAt, joinOrder, ready }
+    let pendingJoinRoom = null;
+    let inMatch = false; // true when levels 1..11
+    let currentLevel = 0; // 0 = Room Lobby (F1 + Floating F2), 1..10 = Stages, 11 = BOSS
+    let levelSeed = 1, rev = 0;
+    let consecutiveFails = 0;
+    let stats = { deaths: {}, firstEnter: {}, lastEnter: {} };
+    let lobbyCountdown = 0;
+
+    function getHostId() {
+      const active = [...roster.values()].filter(p => !p.disconnectedAt || (performance.now() - p.disconnectedAt) < 30000);
+      if (!active.length) return myId;
+      active.sort((a, b) => a.joinOrder - b.joinOrder);
+      return active[0].id;
+    }
+    const isHost = () => !currentRoom || getHostId() === myId;
+
+    function publishRoom(msg, qos = 0) {
+      if (client && client.connected && roomTopic) {
+        client.publish(roomTopic, JSON.stringify({ ...msg, from: myId }), { qos });
+      }
+    }
+    function publishDir() {
+      if (!client || !client.connected || !currentRoom || !isHost()) return;
+      const aliveCount = [...roster.values()].filter(p => !p.disconnectedAt || (performance.now() - p.disconnectedAt) < 30000).length;
+      const payload = {
+        id: currentRoom.id, name: currentRoom.name, maxPlayers: currentRoom.maxPlayers,
+        hasPwd: Boolean(currentRoom.pwd), pwd: currentRoom.pwd || '',
+        players: Math.min(currentRoom.maxPlayers, aliveCount),
+        inMatch, hostId: getHostId(), ts: Date.now()
+      };
+      client.publish(DIR_TOPIC + '/' + currentRoom.id, JSON.stringify(payload), { retain: true, qos: 0 });
+    }
+
     if (client) {
-      client.on('connect', () => client.subscribe(topic, { qos: 1 }));
-      client.on('message', (_, payload) => {
-        let d; try { d = JSON.parse(payload); } catch (e) { return; }
-        onPeer(d);
+      client.on('connect', () => {
+        client.subscribe(DIR_TOPIC + '/+', { qos: 0 });
+        const hashRoom = (location.hash.match(/room=([a-zA-Z0-9_-]+)/) || [])[1];
+        if (hashRoom) {
+          document.getElementById('room-list-overlay').classList.add('hidden');
+          enterRoom({ id: hashRoom, name: '房间 ' + hashRoom.slice(0, 5), maxPlayers: 6, pwd: '', joinOrder: Date.now() });
+        }
+      });
+      client.on('message', (topicName, payload) => {
+        let d; try { d = JSON.parse(payload); } catch { return; }
+        if (topicName.startsWith(DIR_TOPIC + '/')) {
+          if (Date.now() - (d.ts || 0) < 45000) directory.set(d.id, d);
+          renderRoomList();
+          return;
+        }
+        onRoomMsg(d);
       });
     }
 
-    function broadcast(msg) {
-      if (client && client.connected) client.publish(topic, JSON.stringify({ ...msg, from: myId }), { qos: msg.type === 'state' ? 0 : 1 });
+    function renderRoomList() {
+      const el = document.getElementById('room-list-body');
+      const rooms = [...directory.values()].filter(r => Date.now() - r.ts < 35000);
+      if (!rooms.length) {
+        el.innerHTML = '<div class="py-10 text-center text-xs text-[#8C8377]">暂无在线房间，点击右上角「新建房间」或「单人试玩」</div>';
+        return;
+      }
+      el.innerHTML = rooms.map(r => `
+        <div class="grid grid-cols-12 items-center px-3 py-2.5 text-xs sm:text-sm hover:bg-[#FAF7F2] rounded-xl">
+          <div class="col-span-5 font-bold text-[#3F3A34] truncate">${esc(r.name)}</div>
+          <div class="col-span-2 text-center font-bold text-[#6E665B]">${r.players}/${r.maxPlayers}</div>
+          <div class="col-span-2 text-center text-xs">${r.hasPwd ? '🔒 4位' : '公开'}</div>
+          <div class="col-span-3 text-right">
+            <button data-join="${r.id}" ${r.inMatch || r.players >= r.maxPlayers ? 'disabled' : ''}
+              class="px-3 py-1 rounded-full text-xs font-bold ${r.inMatch || r.players >= r.maxPlayers ? 'bg-[#E7E1D6] text-[#8C8377]' : 'bg-[#FF8A7A] text-white hover:bg-[#F57463]'}">
+              ${r.inMatch ? '游戏中' : (r.players >= r.maxPlayers ? '已满' : '加入')}
+            </button>
+          </div>
+        </div>
+      `).join('');
+      el.querySelectorAll('[data-join]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const r = directory.get(btn.dataset.join);
+          if (!r) return;
+          if (r.hasPwd) {
+            pendingJoinRoom = r;
+            document.getElementById('inp-join-pwd').value = '';
+            document.getElementById('pwd-modal').classList.remove('hidden');
+          } else {
+            document.getElementById('room-list-overlay').classList.add('hidden');
+            enterRoom({ id: r.id, name: r.name, maxPlayers: r.maxPlayers, pwd: '', joinOrder: Date.now() });
+          }
+        });
+      });
     }
 
-    function onPeer(d) {
-      if (!d || d.from === myId || (peerId && d.from !== peerId)) return; // 只认一个队友
-      lastPeerSeen = performance.now();
-      if (!peerId) {
-        peerId = d.from; useAI = false; updateRoomUI();
-        if (isHost()) { rev = Math.max(rev, d.rev || 0); loadLevel(currentLevel); } // 房主下发关卡，双方对齐
+    function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+    function enterRoom(room) {
+      currentRoom = room;
+      roomTopic = 'jelly-party-v1/room/' + room.id;
+      history.replaceState(null, '', '#room=' + room.id);
+      roster.clear();
+      const usedColors = new Set();
+      const pickColor = () => { for (let i = 0; i < PALETTE.length; i++) if (!usedColors.has(i)) return i; return 0; };
+      const cIdx = pickColor();
+      roster.set(myId, { id: myId, colorIdx: cIdx, lastSeen: performance.now(), disconnectedAt: null, joinOrder: room.joinOrder || Date.now(), ready: false });
+      applyColorToPlayer(me, cIdx);
+      stats = { deaths: { [myId]: 0 }, firstEnter: {}, lastEnter: {} };
+      consecutiveFails = 0;
+      inMatch = false;
+      if (client && client.connected) client.subscribe(roomTopic, { qos: 1 });
+      loadLevel(0, true);
+      buildColorPicker();
+      publishRoom({ type: 'hello', colorIdx: cIdx, joinOrder: roster.get(myId).joinOrder }, 1);
+      publishDir();
+      updateRoomUI();
+    }
+
+    function applyColorToPlayer(p, cIdx) {
+      const col = PALETTE[cIdx % PALETTE.length];
+      p.colorIdx = cIdx % PALETTE.length;
+      p.color = col.fill;
+      p.borderColor = col.border;
+    }
+
+    function buildColorPicker() {
+      const wrap = document.getElementById('color-swatches');
+      const takenByOthers = new Set();
+      for (const [pid, info] of roster.entries()) {
+        if (pid !== myId && (!info.disconnectedAt || performance.now() - info.disconnectedAt < 30000)) {
+          takenByOthers.add(info.colorIdx);
+        }
       }
-      // 对方版本更新（同版本时以房主为准）就跟过去
-      const newer = d.rev > rev || (d.rev === rev && !isHost() && (d.lvl !== currentLevel || d.seed !== levelSeed));
-      if (newer) { rev = d.rev; loadLevel(d.lvl, true, d.seed); }
-      if (d.type === 'level') return;
-      if (d.lvl !== undefined && (d.lvl !== currentLevel || d.seed !== levelSeed)) return; // 丢弃旧关卡消息
+      wrap.innerHTML = PALETTE.map((col, idx) => {
+        const taken = takenByOthers.has(idx);
+        const active = me.colorIdx === idx;
+        return `<button data-cidx="${idx}" ${taken ? 'disabled' : ''} title="${col.name}"
+          class="w-6 h-6 rounded-full border-2 ${active ? 'border-[#3F3A34] scale-110' : 'border-white'} ${taken ? 'opacity-25 cursor-not-allowed' : ''}"
+          style="background:${col.fill}"></button>`;
+      }).join('');
+      wrap.querySelectorAll('[data-cidx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.cidx);
+          applyColorToPlayer(me, idx);
+          if (roster.has(myId)) roster.get(myId).colorIdx = idx;
+          publishRoom({ type: 'color', colorIdx: idx }, 1);
+          buildColorPicker();
+        });
+      });
+    }
+
+    // ---------- 6. Players & Remote Peers ----------
+    function createPlayer(isMe, colorIdx = 0) {
+      const col = PALETTE[colorIdx % PALETTE.length];
+      return {
+        isMe, x: 180, y: 390, w: 38, h: 42,
+        vx: 0, vy: 0, facing: 1, onGround: false, crouch: false, glue: false,
+        transform: 'none', // none | tall | flat | glue | stretch | tri | circle | hex | trap | cyl | star
+        colorIdx, color: col.fill, borderColor: col.border,
+        squashX: 1, squashY: 1, blinkTimer: 1.8,
+        safeX: 180, safeY: 390, bubbleTimer: 0, ready: false,
+        emote: null, lastEmoteTime: 0, lastEmoteKind: 0, lastSeen: performance.now()
+      };
+    }
+    const me = createPlayer(true, 0);
+    const aiBuddy = createPlayer(false, 1);
+    const peers = new Map(); // pid -> player
+
+    let particles = [], pulseRings = [];
+    function spawnDust(x, y, count = 6, color = '#D7CFC0') {
+      for (let i = 0; i < count; i++) {
+        particles.push({ x, y, vx: (Math.random() - 0.5) * 140, vy: -Math.random() * 110 - 20, r: 3 + Math.random() * 4, life: 0.45 + Math.random() * 0.25, maxLife: 0.7, color });
+      }
+    }
+
+    function activeHumanCount() {
+      const now = performance.now();
+      let n = 0;
+      for (const [pid, info] of roster.entries()) {
+        if (pid === myId || (!info.disconnectedAt || now - info.disconnectedAt < 30000)) n++;
+      }
+      return Math.max(1, Math.min(6, n));
+    }
+    const effectivePlayerCount = () => {
+      const humans = activeHumanCount();
+      return (currentLevel === 0 && humans === 1) ? 2 : humans; // Solo in room lobby has 1 AI buddy
+    };
+
+    function onRoomMsg(d) {
+      if (!d || d.from === myId) return;
+      const now = performance.now();
+      const prev = roster.get(d.from);
+      roster.set(d.from, {
+        id: d.from,
+        colorIdx: d.colorIdx ?? (prev ? prev.colorIdx : 1),
+        lastSeen: now,
+        disconnectedAt: null,
+        joinOrder: prev ? prev.joinOrder : (d.joinOrder || now),
+        ready: d.ready ?? false
+      });
+      if (!peers.has(d.from)) {
+        const p = createPlayer(false, roster.get(d.from).colorIdx);
+        peers.set(d.from, p);
+      }
+      const p = peers.get(d.from);
+      p.lastSeen = now;
+      if (d.colorIdx !== undefined) applyColorToPlayer(p, d.colorIdx);
+
+      if (d.type === 'color') { buildColorPicker(); return; }
+      if (d.type === 'emote') { triggerEmote(p, d.kind, d.emph, true); return; }
+      if (d.type === 'valve') { applyValve(d.idx, true); return; }
+      if (d.type === 'slab' && levelState.slabs && levelState.slabs[d.i]) { levelState.slabs[d.i].fallen = true; return; }
+      if (d.type === 'open' && levelState.door) { levelState.door.open = true; return; }
+      if (d.type === 'stats' && d.stats) { stats = d.stats; return; }
+      if (d.type === 'boss_cmd' && !isHost() && levelState.boss) {
+        Object.assign(levelState.boss, d.boss);
+        return;
+      }
+      if (d.type === 'boss_input' && isHost() && levelState.boss) {
+        handleBossInput(d.from, d.action, d.payload);
+        return;
+      }
+      if (d.type === 'level') {
+        if (d.rev > rev || (d.rev === rev && d.from === getHostId() && (d.lvl !== currentLevel || d.seed !== levelSeed))) {
+          rev = d.rev; loadLevel(d.lvl, true, d.seed);
+        }
+        return;
+      }
       if (d.type === 'state') {
-        for (const k of ['x', 'y', 'vx', 'vy', 'facing', 'crouch', 'ready']) buddy[k] = d[k];
-        if (!isHost()) { // 机关计时以房主为准
+        if (d.lvl !== undefined && (d.lvl !== currentLevel || d.seed !== levelSeed)) return;
+        for (const k of ['x', 'y', 'vx', 'vy', 'facing', 'crouch', 'glue', 'transform', 'ready']) {
+          if (d[k] !== undefined) p[k] = d[k];
+        }
+        if (!isHost()) {
           if (d.spike !== undefined) levelState.spikeTimer = d.spike;
           if (d.laser !== undefined) levelState.laserTimer = d.laser;
         }
-      } else if (d.type === 'emote') triggerEmote(buddy, d.kind, d.emph, true);
-      else if (d.type === 'valve') applyValve(d.idx);
-      else if (d.type === 'slab') levelState.slabs[d.i].fallen = true;
-      else if (d.type === 'open') levelState.door.open = true;
-    }
-
-    // ---------- 5. Players & Particles ----------
-    function createPlayer(isMe, color, borderColor) {
-      return {
-        isMe, x: 100, y: 380, w: 38, h: 42,
-        vx: 0, vy: 0, facing: 1, onGround: false, crouch: false,
-        color, borderColor, squashX: 1, squashY: 1, blinkTimer: 1.8,
-        safeX: 100, safeY: 380, bubbleTimer: 0, ready: false,
-        emote: null, lastEmoteTime: 0, lastEmoteKind: 0
-      };
-    }
-    const me = createPlayer(true, '#FF8A7A', '#C95446');
-    const buddy = createPlayer(false, '#6EC5FF', '#3A89C9');
-
-    let particles = [];
-    let pulseRings = [];
-    function spawnDust(x, y, count = 6, color = '#D7CFC0') {
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x, y, vx: (Math.random() - 0.5) * 140, vy: -Math.random() * 110 - 20,
-          r: 3 + Math.random() * 4, life: 0.45 + Math.random() * 0.25, maxLife: 0.7, color
-        });
       }
+      buildColorPicker();
     }
 
-    // ---------- 6. Level Definitions (0 - 10) ----------
-    let currentLevel = 0;
-    let levelState = {};
-    let levelClearTimer = 0;
+    // ---------- 7. Level Definitions (0 = Lobby F1+F2, 1..10 = Stages, 11 = BOSS) ----------
+    let levelState = {}, levelClearTimer = 0;
+
+    function recordEnter(lvl) {
+      if (lvl < 1) return;
+      if (!stats.firstEnter[lvl]) stats.firstEnter[lvl] = myId;
+      stats.lastEnter[lvl] = myId;
+    }
 
     function loadLevel(n, fromRemote = false, seed = (Math.imul(levelSeed, 1103515245) + 12345 + n) >>> 0) {
       levelSeed = seed;
       if (!fromRemote) rev++;
       let a = seed;
       const rand = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
       currentLevel = n;
+      inMatch = n >= 1 && n <= 11;
       levelClearTimer = 0;
-      particles = [];
-      pulseRings = [];
-      me.vx = 0; me.vy = 0; me.bubbleTimer = 0; me.ready = false; me.emote = null;
-      buddy.vx = 0; buddy.vy = 0; buddy.bubbleTimer = 0; buddy.ready = false; buddy.emote = null;
-      document.getElementById('victory-overlay').classList.add('hidden');
-      document.getElementById('btn-ready').classList.toggle('hidden', n !== 0);
+      lobbyCountdown = 0;
+      particles = []; pulseRings = [];
+      me.vx = 0; me.vy = 0; me.bubbleTimer = 0; me.ready = false; me.emote = null; me.transform = 'none'; me.glue = false;
+      aiBuddy.vx = 0; aiBuddy.vy = 0; aiBuddy.bubbleTimer = 0; aiBuddy.ready = false; aiBuddy.emote = null; aiBuddy.transform = 'none';
+
+      document.getElementById('color-picker-bar').classList.toggle('hidden', n !== 0);
+      const count = effectivePlayerCount();
 
       if (n === 0) {
-        me.x = 240; me.y = 400; me.safeX = 240; me.safeY = 400;
-        buddy.x = 340; buddy.y = 400; buddy.safeX = 340; buddy.safeY = 400;
+        me.x = 220; me.y = 400; me.safeX = 220; me.safeY = 400;
+        aiBuddy.x = 320; aiBuddy.y = 400; aiBuddy.safeX = 320; aiBuddy.safeY = 400;
         levelState = {
           platforms: [
-            { x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' },
-            { x: 140, y: 340, w: 160, h: 20, color: '#D7CFC0' },
-            { x: 700, y: 340, w: 160, h: 20, color: '#D7CFC0' }
+            { x: 0, y: 465, w: 1000, h: 110, color: '#EAE3D7' }, // Floor 1
+            { x: 260, y: 315, w: 480, h: 22, color: '#C9A87C', isReadyBoard: true }, // Floating Floor 2 (wide for up to 6)
+            { x: 60, y: 350, w: 130, h: 18, color: '#D7CFC0' },
+            { x: 810, y: 350, w: 130, h: 18, color: '#D7CFC0' }
           ],
-          readyPad: { x: 410, y: 448, w: 180, h: 14 },
-          door: { x: 870, y: 388, w: 54, h: 72, open: false },
-          startCountdown: 0
+          door: { x: 890, y: 393, w: 54, h: 72, open: false }
         };
       } else if (n === 1) {
-        const trapIdx = Math.floor(rand() * 3);
-        const safeIdx = (trapIdx + 1) % 3;
-        me.x = 80; me.y = 390; me.safeX = 80; me.safeY = 390;
-        buddy.x = 90; buddy.y = 210; buddy.safeX = 90; buddy.safeY = 210;
+        // 1. 盲桥（步数随人数 2..6）
+        const steps = Math.min(5, Math.max(2, count));
+        const safeArr = Array.from({ length: steps }, () => Math.floor(rand() * 3));
+        me.x = 70; me.y = 390; me.safeX = 70; me.safeY = 390;
         levelState = {
-          platforms: [
-            { x: 0, y: 450, w: 190, h: 130, color: '#EAE3D7' },
-            { x: 810, y: 450, w: 190, h: 130, color: '#EAE3D7' },
-            { x: 40, y: 260, w: 160, h: 22, color: '#D7CFC0' }
-          ],
-          slabs: [0, 1, 2].map(i => ({
-            id: 'slab' + i, x: 245 + i * 185, y: 450, w: 135, h: 24,
-            trap: i !== safeIdx, fallen: false, fallY: 0
+          platforms: [{ x: 0, y: 455, w: 170, h: 120, color: '#EAE3D7' }, { x: 830, y: 455, w: 170, h: 120, color: '#EAE3D7' }],
+          slabs: Array.from({ length: steps }, (_, i) => ({
+            x: 195 + i * (615 / steps), y: 455, w: Math.max(66, (615 / steps) - 14), h: 22,
+            trap: false, fallen: false, fallY: 0, safeCol: safeArr[i], stepIdx: i
           })),
-          door: { x: 880, y: 378, w: 54, h: 72, open: true }
+          door: { x: 895, y: 383, w: 54, h: 72, open: true }
         };
       } else if (n === 2) {
-        const colors = ['#FF6B6B', '#4D96FF', '#4ADE80'];
-        const seq = [0, 1, 2].sort(() => rand() - 0.5).slice(0, 2);
-        me.x = 120; me.y = 400; me.safeX = 120; me.safeY = 400;
-        buddy.x = 160; buddy.y = 180; buddy.safeX = 160; buddy.safeY = 180;
+        // 2. 对号入座 + 压扁钻缝变身教学
+        const pads = Array.from({ length: count }, (_, i) => ({ x: 160 + i * (650 / count), y: 443, w: 72, h: 14, idx: i, lit: false }));
+        me.x = 90; me.y = 400; me.safeX = 90; me.safeY = 400;
         levelState = {
-          platforms: [
-            { x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' },
-            { x: 0, y: 240, w: 1000, h: 28, color: '#D7CFC0' }
-          ],
-          valves: [
-            { id: 'v0', x: 290, y: 460, color: colors[0], pulled: false, idx: 0 },
-            { id: 'v1', x: 470, y: 460, color: colors[1], pulled: false, idx: 1 },
-            { id: 'v2', x: 650, y: 460, color: colors[2], pulled: false, idx: 2 }
-          ],
-          seq, step: 0, colors,
-          door: { x: 865, y: 388, w: 54, h: 72, open: false },
-          wrongFlash: 0
+          platforms: [{ x: 0, y: 457, w: 1000, h: 120, color: '#EAE3D7' }],
+          gate: { x: 520, y: 260, w: 28, h: 197, open: false }, // needs flat/crouch or pads
+          pads,
+          door: { x: 895, y: 385, w: 54, h: 72, open: false }
         };
       } else if (n === 3) {
-        me.x = 100; me.y = 410; me.safeX = 100; me.safeY = 410;
-        buddy.x = 760; buddy.y = 150; buddy.safeX = 760; buddy.safeY = 150;
+        // 3. 拼图阀门（顺序长度随人数）
+        const colors = ['#FF6B6B', '#4D96FF', '#4ADE80', '#FACC15'];
+        const seqLen = Math.min(4, Math.max(2, Math.ceil(count * 0.6)));
+        const seq = [0, 1, 2, 3].sort(() => rand() - 0.5).slice(0, seqLen);
+        me.x = 90; me.y = 400; me.safeX = 90; me.safeY = 400;
         levelState = {
-          platforms: [
-            { x: 0, y: 470, w: 1000, h: 110, color: '#EAE3D7' },
-            { x: 220, y: 390, w: 140, h: 22, color: '#DCD4C5' },
-            { x: 390, y: 310, w: 140, h: 22, color: '#DCD4C5' },
-            { x: 220, y: 220, w: 180, h: 22, color: '#DCD4C5' },
-            { x: 700, y: 220, w: 280, h: 22, color: '#D7CFC0' }
-          ],
-          spikeTimer: 0, spikeCycle: 3.6, spikeActiveAt: 2.0,
-          spikeZone: { x: 400, y: 220, w: 300, h: 22 },
-          door: { x: 865, y: 148, w: 54, h: 72, open: true }
+          platforms: [{ x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' }],
+          valves: colors.map((c, idx) => ({ x: 240 + idx * 145, y: 460, color: c, pulled: false, idx })),
+          seq, step: 0, colors, wrongFlash: 0,
+          door: { x: 890, y: 388, w: 54, h: 72, open: false }
         };
       } else if (n === 4) {
-        const lTrap = Math.floor(rand() * 3);
-        const rTrap = Math.floor(rand() * 3);
-        me.x = 70; me.y = 400; me.safeX = 70; me.safeY = 400;
-        buddy.x = 890; buddy.y = 400; buddy.safeX = 890; buddy.safeY = 400;
+        // 4. 果冻人梯（高个门变身 + 叠罗汉上高台）
+        me.x = 90; me.y = 400; me.safeX = 90; me.safeY = 400;
         levelState = {
-          platforms: [{ x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' }],
-          leftPlates: [0, 1, 2].map(i => ({ id: 'L' + i, x: 140 + i * 110, y: 448, w: 78, h: 14, trap: i === lTrap, locked: false, burn: 0 })),
-          rightPlates: [0, 1, 2].map(i => ({ id: 'R' + i, x: 560 + i * 110, y: 448, w: 78, h: 14, trap: i === rTrap, locked: false, burn: 0 })),
-          laserOpen: false,
-          door: { x: 473, y: 388, w: 54, h: 72, open: false },
-          aiTimer: 0
+          platforms: [
+            { x: 0, y: 465, w: 1000, h: 120, color: '#EAE3D7' },
+            { x: 560, y: 315, w: 420, h: 24, color: '#D7CFC0' }
+          ],
+          morphGate: { x: 260, y: 365, w: 44, h: 100, mode: 'tall', label: '高个门' },
+          door: { x: 895, y: 243, w: 54, h: 72, open: true }
         };
       } else if (n === 5) {
-        me.x = 120; me.y = 400; me.safeX = 120; me.safeY = 400;
-        buddy.x = 820; buddy.y = 400; buddy.safeX = 820; buddy.safeY = 400;
+        // 5. 扶门接力（踏板 + 断后）
+        const groups = count >= 5 ? 3 : 2;
+        me.x = 70; me.y = 400; me.safeX = 70; me.safeY = 400;
         levelState = {
           platforms: [{ x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' }],
-          conveyor: { x: 200, y: 454, w: 600, h: 10, dir: -1 },
-          leftPlate: { x: 250, y: 448, w: 80, h: 14, hitTime: -10 },
-          rightPlate: { x: 670, y: 448, w: 80, h: 14, hitTime: -10 },
-          laserTimer: 0, laserCycle: 4.0, syncWindow: 0.85,
-          door: { x: 473, y: 388, w: 54, h: 72, open: false }
-        };
-      } else if (n === 6) {
-        const idxs = [0, 1, 2, 3, 4].sort(() => rand() - 0.5);
-        const traps = new Set([idxs[0], idxs[1]]);
-        me.x = 60; me.y = 390; me.safeX = 60; me.safeY = 390;
-        buddy.x = 60; buddy.y = 210; buddy.safeX = 60; buddy.safeY = 210;
-        levelState = {
-          platforms: [
-            { x: 0, y: 450, w: 150, h: 130, color: '#EAE3D7' },
-            { x: 840, y: 450, w: 160, h: 130, color: '#EAE3D7' },
-            { x: 20, y: 260, w: 140, h: 22, color: '#D7CFC0' }
-          ],
-          slabs: [0, 1, 2, 3, 4].map(i => ({
-            id: 'slab' + i, x: 185 + i * 126, y: 450, w: 96, h: 24,
-            trap: traps.has(i), fallen: false, fallY: 0
-          })),
-          door: { x: 895, y: 378, w: 54, h: 72, open: true }
-        };
-      } else if (n === 7) {
-        const colors = ['#FF6B6B', '#4D96FF', '#4ADE80'];
-        const seq = [0, 1, 2].sort(() => rand() - 0.5);
-        me.x = 120; me.y = 400; me.safeX = 120; me.safeY = 400;
-        buddy.x = 160; buddy.y = 180; buddy.safeX = 160; buddy.safeY = 180;
-        levelState = {
-          platforms: [
-            { x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' },
-            { x: 0, y: 240, w: 1000, h: 28, color: '#D7CFC0' }
-          ],
-          valves: [
-            { id: 'v0', x: 290, y: 460, color: colors[0], pulled: false, idx: 0 },
-            { id: 'v1', x: 470, y: 460, color: colors[1], pulled: false, idx: 1 },
-            { id: 'v2', x: 650, y: 460, color: colors[2], pulled: false, idx: 2 }
-          ],
-          seq, step: 0, colors,
-          door: { x: 865, y: 388, w: 54, h: 72, open: false },
-          wrongFlash: 0
-        };
-      } else if (n === 8) {
-        me.x = 100; me.y = 410; me.safeX = 100; me.safeY = 410;
-        buddy.x = 760; buddy.y = 150; buddy.safeX = 760; buddy.safeY = 150;
-        levelState = {
-          platforms: [
-            { x: 0, y: 470, w: 1000, h: 110, color: '#EAE3D7' },
-            { x: 210, y: 390, w: 130, h: 22, color: '#DCD4C5' },
-            { x: 380, y: 310, w: 130, h: 22, color: '#DCD4C5' },
-            { x: 210, y: 220, w: 170, h: 22, color: '#DCD4C5' },
-            { x: 700, y: 220, w: 280, h: 22, color: '#D7CFC0' }
-          ],
-          spikeTimer: 0, spikeCycle: 2.6, spikeActiveAt: 1.35,
-          spikeZone: { x: 380, y: 220, w: 320, h: 22 },
-          door: { x: 865, y: 148, w: 54, h: 72, open: true }
-        };
-      } else if (n === 9) {
-        const lOrder = [0, 1, 2, 3].sort(() => rand() - 0.5);
-        const rOrder = [0, 1, 2, 3].sort(() => rand() - 0.5);
-        const lTraps = new Set([lOrder[0], lOrder[1]]);
-        const rTraps = new Set([rOrder[0], rOrder[1]]);
-        me.x = 55; me.y = 400; me.safeX = 55; me.safeY = 400;
-        buddy.x = 905; buddy.y = 400; buddy.safeX = 905; buddy.safeY = 400;
-        levelState = {
-          platforms: [{ x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' }],
-          leftPlates: [0, 1, 2, 3].map(i => ({ id: 'L' + i, x: 115 + i * 88, y: 448, w: 66, h: 14, trap: lTraps.has(i), locked: false, burn: 0 })),
-          rightPlates: [0, 1, 2, 3].map(i => ({ id: 'R' + i, x: 545 + i * 88, y: 448, w: 66, h: 14, trap: rTraps.has(i), locked: false, burn: 0 })),
-          laserOpen: false,
-          door: { x: 473, y: 388, w: 54, h: 72, open: false },
-          aiTimer: 0
-        };
-      } else if (n === 10) {
-        const colors = ['#FF6B6B', '#4D96FF', '#4ADE80'];
-        const seq = [0, 1, 2].sort(() => rand() - 0.5);
-        me.x = 90; me.y = 400; me.safeX = 90; me.safeY = 400;
-        buddy.x = 850; buddy.y = 400; buddy.safeX = 850; buddy.safeY = 400;
-        levelState = {
-          platforms: [
-            { x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' },
-            { x: 0, y: 240, w: 1000, h: 24, color: '#D7CFC0' }
-          ],
-          conveyor: { x: 160, y: 454, w: 680, h: 10, dir: -1 },
-          valves: [
-            { id: 'v0', x: 240, y: 460, color: colors[0], pulled: false, idx: 0 },
-            { id: 'v1', x: 350, y: 460, color: colors[1], pulled: false, idx: 1 },
-            { id: 'v2', x: 460, y: 460, color: colors[2], pulled: false, idx: 2 }
-          ],
-          seq, step: 0, colors, valvesDone: false, wrongFlash: 0,
-          leftPlate: { x: 560, y: 448, w: 72, h: 14, hitTime: -10 },
-          rightPlate: { x: 760, y: 448, w: 72, h: 14, hitTime: -10 },
-          laserTimer: 0, laserCycle: 3.0, syncWindow: 0.45,
+          relayPlates: Array.from({ length: groups }, (_, i) => ({ x: 220 + i * 210, y: 446, w: 72, h: 14, lit: false })),
           door: { x: 895, y: 388, w: 54, h: 72, open: false }
         };
+      } else if (n === 6) {
+        // 6. 超载电梯（批次随人数）
+        const targetBatch = Math.max(1, Math.floor(count / 2));
+        me.x = 90; me.y = 400; me.safeX = 90; me.safeY = 400;
+        levelState = {
+          platforms: [{ x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' }],
+          elevator: { x: 430, y: 400, w: 140, h: 60, targetY: 220, rising: false, done: false, targetBatch },
+          door: { x: 895, y: 388, w: 54, h: 72, open: false }
+        };
+      } else if (n === 7) {
+        // 7. 木头人（巡逻灯指挥走停）
+        me.x = 70; me.y = 400; me.safeX = 70; me.safeY = 400;
+        levelState = {
+          platforms: [{ x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' }],
+          lightTimer: 0, lightCycle: 3.4, isRedLight: false,
+          door: { x: 895, y: 388, w: 54, h: 72, open: true }
+        };
+      } else if (n === 8) {
+        // 8. 镜像大厅（两队隔墙互指 + 限时 + 模具机变身）
+        me.x = 90; me.y = 400; me.safeX = 90; me.safeY = 400;
+        levelState = {
+          platforms: [{ x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' }],
+          wallX: 500, timer: 45,
+          mold: { x: 240, y: 375, w: 52, h: 85, shape: 'hex' },
+          door: { x: 895, y: 388, w: 54, h: 72, open: true }
+        };
+      } else if (n === 9) {
+        // 9. 心跳合拍（2-3人全员合拍，4-6人允许1人失误，时间窗放宽+连败放宽）
+        const tol = count >= 4 ? 1 : 0;
+        me.x = 120; me.y = 400; me.safeX = 120; me.safeY = 400;
+        levelState = {
+          platforms: [{ x: 0, y: 460, w: 1000, h: 120, color: '#EAE3D7' }],
+          beatTimer: 0, beatPeriod: 1.6, progress: 0, goal: 4, tol,
+          door: { x: 895, y: 388, w: 54, h: 72, open: false }
+        };
+      } else if (n === 10) {
+        // 10. 默契桥（综合盲桥 + 蜂蜜黏合 + 绳子荡沟/炮弹风机关）
+        me.x = 80; me.y = 390; me.safeX = 80; me.safeY = 390;
+        levelState = {
+          platforms: [{ x: 0, y: 455, w: 220, h: 120, color: '#EAE3D7' }, { x: 760, y: 455, w: 240, h: 120, color: '#EAE3D7' }],
+          honeyGate: { x: 160, y: 365, w: 40, h: 90 },
+          ropeSwing: 0, windCannonHit: false,
+          cannonTarget: { x: 820, y: 260, r: 26 },
+          door: { x: 895, y: 383, w: 54, h: 72, open: false }
+        };
+      } else if (n === 11) {
+        // 11. BOSS 战：果冻巨人打怪兽（9格血/3阶段，头顶3心，猜拳全员可见）
+        me.x = 240; me.y = 390; me.safeX = 240; me.safeY = 390;
+        levelState = {
+          platforms: [{ x: 0, y: 465, w: 1000, h: 120, color: '#EAE3D7' }],
+          boss: {
+            x: 760, y: 345, hp: 9, maxHp: 9, stage: 1,
+            hearts: 3, reformTimer: 0,
+            rpsTimer: 3.0, rpsChoice: null, bossRps: 'rock', rpsResult: null, loseStreak: 0,
+            attackType: 'none', attackTimer: 0,
+            bubbles: [], blockWindow: 0,
+            roles: computeBossRoles(count)
+          }
+        };
       }
 
-      // 颜色跟随身份：房主红色，队友蓝色，两台设备看到的一致
-      const red = ['#FF8A7A', '#C95446'], blue = ['#6EC5FF', '#3A89C9'];
-      [me.color, me.borderColor] = isHost() ? red : blue;
-      [buddy.color, buddy.borderColor] = isHost() ? blue : red;
-      if (!isHost()) { // 队友方：和房主交换出生点
-        for (const k of ['x', 'y', 'safeX', 'safeY']) [me[k], buddy[k]] = [buddy[k], me[k]];
-      }
+      recordEnter(n);
+      if (isHost()) publishDir();
+      if (!fromRemote) publishRoom({ type: 'level', lvl: n, seed, rev }, 1);
       updateHUD();
-      if (!fromRemote) broadcast({ type: 'level', lvl: n, seed, rev });
     }
 
-    // ---------- 7. Input & Touch Controls ----------
+    function computeBossRoles(n) {
+      if (n <= 2) return { head: [0], handL: [0], handR: [0], belly: [1], legL: [1], legR: [1] };
+      if (n === 3) return { head: [0], handL: [0], handR: [0], belly: [1], legL: [2], legR: [2] };
+      if (n === 4) return { head: [0], belly: [0], handL: [1], handR: [2], legL: [3], legR: [3] };
+      if (n === 5) return { head: [0], belly: [0], handL: [1], handR: [2], legL: [3], legR: [4] };
+      return { head: [0], belly: [1], handL: [2], handR: [3], legL: [4], legR: [5] };
+    }
+
+    // ---------- 8. Input, Gestures & Emotes ----------
     const keys = { left: false, right: false, down: false, jump: false };
 
     function triggerEmote(p, kind, emph = false, fromRemote = false) {
@@ -522,51 +713,32 @@
         if (now - p.lastEmoteTime < 350 && p.lastEmoteKind === kind) emph = true;
         else if (now - p.lastEmoteTime < 140) return;
       }
-      p.lastEmoteTime = now;
-      p.lastEmoteKind = kind;
+      p.lastEmoteTime = now; p.lastEmoteKind = kind;
       p.emote = { kind, emph, timer: emph ? 2.1 : 1.7 };
-      if (kind === 1) Sound.emote1();
-      if (kind === 2) Sound.emote2();
-      if (kind === 3) Sound.emote3();
-
+      if (kind === 1) Sound.emote1(); else if (kind === 2) Sound.emote2(); else Sound.emote3();
       if (p.isMe && !fromRemote) {
-        if (currentLevel === 0 && kind === 1) {
-          me.ready = !me.ready;
-          updateReadyBtn();
-        }
-        const obj = findNearestObject(p);
-        if (obj) pulseRings.push({ x: obj.x + (obj.w ? obj.w * 0.5 : 0), y: obj.y, r: 10, maxR: 54, color: kind === 1 ? '#4ADE80' : kind === 2 ? '#FF6B6B' : '#F59E0B', life: 0.6 });
-        broadcast({ type: 'emote', kind, emph });
-        if (useAI) handleAIResponseToMyEmote(kind, obj);
-      }
-    }
-
-    function findNearestObject(p) {
-      const cx = p.x + p.w * 0.5, cy = p.y + p.h * 0.5;
-      if (currentLevel === 1 || currentLevel === 6) {
-        for (const s of levelState.slabs) {
-          if (Math.abs(cx - (s.x + s.w * 0.5)) < 110 && Math.abs(cy - s.y) < 120) return s;
-        }
-      } else if (currentLevel === 2 || currentLevel === 7 || currentLevel === 10) {
-        for (const v of levelState.valves) {
-          if (Math.abs(cx - v.x) < 65 && Math.abs(cy - (v.y - 30)) < 90) return v;
-        }
-      } else if (currentLevel === 4 || currentLevel === 9) {
-        for (const pl of [...levelState.leftPlates, ...levelState.rightPlates]) {
-          if (Math.abs(cx - (pl.x + pl.w * 0.5)) < 65 && Math.abs(cy - pl.y) < 100) return pl;
+        publishRoom({ type: 'emote', kind, emph });
+        if (currentLevel === 3) tryInteractValve();
+        if (currentLevel === 11 && levelState.boss) {
+          const rpsMap = { 1: 'rock', 2: 'paper', 3: 'scissors' };
+          sendBossAction('rps', rpsMap[kind]);
         }
       }
-      return null;
     }
 
     window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
       ensureAudio();
       if (k === 'a' || k === 'arrowleft') keys.left = true;
       if (k === 'd' || k === 'arrowright') keys.right = true;
       if (k === 's' || k === 'arrowdown') { keys.down = true; tryInteractValve(); }
-      if (k === ' ' || k === 'w' || k === 'arrowup') keys.jump = true;
+      if (k === ' ' || k === 'w' || k === 'arrowup') {
+        keys.jump = true;
+        if (currentLevel === 11) sendBossAction('block_or_bounce');
+      }
+      if (k === 'g') me.glue = !me.glue;
       if (k === '1') triggerEmote(me, 1);
       if (k === '2') triggerEmote(me, 2);
       if (k === '3') triggerEmote(me, 3);
@@ -580,26 +752,15 @@
       if (k === ' ' || k === 'w' || k === 'arrowup') keys.jump = false;
     });
 
-    // Multi-touch buttons
-    document.querySelectorAll('[data-key]').forEach(btn => {
-      const k = btn.dataset.key;
-      const down = (e) => { e.preventDefault(); ensureAudio(); keys[k] = true; if (k === 'down') tryInteractValve(); };
-      const up = (e) => { e.preventDefault(); keys[k] = false; };
-      btn.addEventListener('pointerdown', down);
-      btn.addEventListener('pointerup', up);
-      btn.addEventListener('pointercancel', up);
-      btn.addEventListener('pointerleave', up);
-    });
     document.querySelectorAll('[data-emote]').forEach(btn => {
       btn.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerEmote(me, Number(btn.dataset.emote)); });
     });
 
-    // 触屏手势：左右滑动移动，上滑跳跃，下滑下蹲/拉阀门
     const swipeArea = document.querySelector('main');
     const fingers = new Map();
     let moveId = null;
     swipeArea.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' || e.target.closest('button, #victory-overlay')) return;
+      if (e.pointerType === 'mouse' || e.target.closest('button, #room-list-overlay, #create-room-modal, #pwd-modal, #victory-overlay, #color-picker-bar')) return;
       e.preventDefault(); ensureAudio();
       swipeArea.setPointerCapture(e.pointerId);
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, jumped: false });
@@ -609,624 +770,526 @@
       const f = fingers.get(e.pointerId);
       if (!f) return;
       const dx = e.clientX - f.x, dy = e.clientY - f.y;
-      // 上滑一次跳一次，手指往回放低后可以再次上滑
       if (!f.jumped && dy < -28) {
-        f.jumped = true; f.y = e.clientY;
-        keys.jump = true; setTimeout(() => { keys.jump = false; }, 150);
-      } else if (f.jumped) {
-        if (dy > 12) { f.jumped = false; f.y = e.clientY; }
-        else if (dy < 0) f.y = e.clientY;
-      }
+        f.jumped = true; f.y = e.clientY; keys.jump = true;
+        if (currentLevel === 11) sendBossAction('block_or_bounce');
+        setTimeout(() => { keys.jump = false; }, 150);
+      } else if (f.jumped && dy > 12) { f.jumped = false; f.y = e.clientY; }
       if (e.pointerId !== moveId) return;
       keys.left = dx < -14; keys.right = dx > 14;
-      if (Math.abs(dx) > 44) f.x = e.clientX - Math.sign(dx) * 44; // 起点跟随手指，反向更灵敏
+      if (Math.abs(dx) > 44) f.x = e.clientX - Math.sign(dx) * 44;
       const down = !f.jumped && dy > 34 && dy > Math.abs(dx);
       if (down && !keys.down) tryInteractValve();
       keys.down = down;
     });
     const liftFinger = (e) => {
       if (!fingers.delete(e.pointerId) || e.pointerId !== moveId) return;
-      moveId = null;
-      keys.left = keys.right = keys.down = false;
+      moveId = null; keys.left = keys.right = keys.down = false;
     };
     swipeArea.addEventListener('pointerup', liftFinger);
     swipeArea.addEventListener('pointercancel', liftFinger);
 
-    // ---------- 8. Smart AI Buddy Logic ----------
-    function handleAIResponseToMyEmote(kind, obj) {
-      if ((currentLevel === 1 || currentLevel === 6) && kind === 3 && obj && obj.id && obj.id.startsWith('slab')) {
-        setTimeout(() => {
-          if (currentLevel !== 1 && currentLevel !== 6) return;
-          triggerEmote(buddy, obj.trap ? 2 : 1, obj.trap, true);
-        }, 300);
-      } else if ((currentLevel === 2 || currentLevel === 7 || currentLevel === 10) && kind === 3 && obj && obj.id && obj.id.startsWith('v')) {
-        const target = levelState.seq[levelState.step];
-        setTimeout(() => {
-          if (currentLevel !== 2 && currentLevel !== 7 && currentLevel !== 10) return;
-          triggerEmote(buddy, obj.idx === target ? 1 : 2, false, true);
-        }, 280);
-      } else if ((currentLevel === 3 || currentLevel === 8) && kind === 3) {
-        const phase = levelState.spikeTimer % levelState.spikeCycle;
-        const activeAt = levelState.spikeActiveAt || 2.0;
-        const safe = phase < activeAt - 0.15;
-        setTimeout(() => {
-          if (currentLevel !== 3 && currentLevel !== 8) return;
-          triggerEmote(buddy, safe ? 1 : 2, !safe, true);
-        }, 200);
-      } else if ((currentLevel === 4 || currentLevel === 9) && kind === 3 && obj && obj.id && obj.id.startsWith('L')) {
-        setTimeout(() => {
-          if (currentLevel !== 4 && currentLevel !== 9) return;
-          triggerEmote(buddy, obj.trap ? 2 : 1, obj.trap, true);
-        }, 280);
-      } else if ((currentLevel === 5 || currentLevel === 10) && kind === 3) {
-        const phase = levelState.laserTimer % levelState.laserCycle;
-        const open = phase > (currentLevel === 10 ? 1.85 : 2.2);
-        setTimeout(() => {
-          if (currentLevel !== 5 && currentLevel !== 10) return;
-          triggerEmote(buddy, open ? 1 : 2, open, true);
-        }, 200);
-      }
-    }
-
-    function updateAI(dt) {
-      if (!useAI) return;
-      if (currentLevel === 0) {
-        const pad = levelState.readyPad;
-        const tx = pad.x + pad.w * 0.65;
-        if (Math.abs(buddy.x - tx) > 8) {
-          buddy.vx = (tx > buddy.x ? 1 : -1) * 140;
-          buddy.facing = buddy.vx > 0 ? 1 : -1;
-        } else { buddy.vx *= 0.8; buddy.ready = me.ready; }
-      } else if (currentLevel === 1 || currentLevel === 6) {
-        buddy.vx = 0; buddy.facing = 1;
-      } else if (currentLevel === 2 || currentLevel === 7) {
-        const targetValve = levelState.valves[levelState.seq[levelState.step]];
-        if (targetValve && Math.abs(buddy.x - targetValve.x) > 12) {
-          buddy.vx = (targetValve.x > buddy.x ? 1 : -1) * 130;
-          buddy.facing = buddy.vx > 0 ? 1 : -1;
-        } else buddy.vx *= 0.8;
-      } else if (currentLevel === 3 || currentLevel === 8) {
-        buddy.vx = 0; buddy.facing = -1;
-      } else if (currentLevel === 4 || currentLevel === 9) {
-        const safePlates = levelState.rightPlates.filter(p => !p.trap && !p.locked);
-        if (safePlates.length > 0 && !levelState.laserOpen) {
-          const target = safePlates[0];
-          const tx = target.x + target.w * 0.5 - buddy.w * 0.5;
-          if (Math.abs(buddy.x - tx) > 6) {
-            buddy.vx = (tx > buddy.x ? 1 : -1) * 115;
-            buddy.facing = buddy.vx > 0 ? 1 : -1;
-          } else {
-            buddy.vx = 0;
-            levelState.aiTimer = (levelState.aiTimer || 0) + dt;
-            if (levelState.aiTimer > 1.1) {
-              target.locked = true;
-              Sound.click();
-              spawnDust(target.x + target.w * 0.5, target.y, 8, '#4ADE80');
-              triggerEmote(buddy, 1, false, true);
-              levelState.aiTimer = 0;
-            }
-          }
-        } else if (levelState.laserOpen) {
-          const tx = levelState.door.x + 10;
-          buddy.vx = Math.abs(buddy.x - tx) > 10 ? (tx > buddy.x ? 1 : -1) * 165 : 0;
-        }
-      } else if (currentLevel === 5) {
-        const phase = levelState.laserTimer % levelState.laserCycle;
-        const laserOpen = phase > 2.2;
-        const rp = levelState.rightPlate;
-        const tx = laserOpen && Math.abs(me.x - levelState.leftPlate.x) < 150 ? rp.x + rp.w * 0.5 - buddy.w * 0.5 : rp.x + rp.w + 18;
-        if (Math.abs(buddy.x - tx) > 8) {
-          buddy.vx = (tx > buddy.x ? 1 : -1) * 185;
-          buddy.facing = buddy.vx > 0 ? 1 : -1;
-        } else buddy.vx *= 0.8;
-        if (levelState.door.open) {
-          const dtx = levelState.door.x + 10;
-          buddy.vx = Math.abs(buddy.x - dtx) > 12 ? (dtx > buddy.x ? 1 : -1) * 180 : 0;
-        }
-      } else if (currentLevel === 10) {
-        const phase = levelState.laserTimer % levelState.laserCycle;
-        const laserOpen = phase > 1.85;
-        const rp = levelState.rightPlate;
-        const readyToStep = levelState.valvesDone && laserOpen && Math.abs(me.x - levelState.leftPlate.x) < 110;
-        const tx = readyToStep ? rp.x + rp.w * 0.5 - buddy.w * 0.5 : rp.x + rp.w + 20;
-        if (Math.abs(buddy.x - tx) > 8) {
-          buddy.vx = (tx > buddy.x ? 1 : -1) * 200;
-          buddy.facing = buddy.vx > 0 ? 1 : -1;
-        } else buddy.vx *= 0.8;
-        if (levelState.door.open) {
-          const dtx = levelState.door.x + 10;
-          buddy.vx = Math.abs(buddy.x - dtx) > 12 ? (dtx > buddy.x ? 1 : -1) * 200 : 0;
-        }
-      }
-    }
-
     function tryInteractValve() {
-      if (currentLevel !== 2 && currentLevel !== 7 && currentLevel !== 10) return;
+      if (currentLevel !== 3 || !levelState.valves) return;
       const cx = me.x + me.w * 0.5;
       for (const v of levelState.valves) {
-        if (Math.abs(cx - v.x) < 48 && Math.abs((me.y + me.h) - v.y) < 35) {
-          broadcast({ type: 'valve', idx: v.idx, lvl: currentLevel, seed: levelSeed });
-          applyValve(v.idx);
-          break;
+        if (Math.abs(cx - v.x) < 55) { publishRoom({ type: 'valve', idx: v.idx }); applyValve(v.idx); break; }
+      }
+    }
+    function applyValve(idx, fromRemote = false) {
+      const v = levelState.valves[idx];
+      if (!v) return;
+      if (v.idx === levelState.seq[levelState.step]) {
+        v.pulled = true; levelState.step++; Sound.click();
+        if (levelState.step >= levelState.seq.length) { levelState.door.open = true; Sound.doorOpen(); }
+      } else {
+        levelState.step = 0; levelState.valves.forEach(vl => vl.pulled = false); levelState.wrongFlash = 0.6;
+        if (!fromRemote) consecutiveFails++;
+        Sound.fail();
+      }
+    }
+
+    // ---------- 9. BOSS Logic (Host Authoritative) ----------
+    function sendBossAction(action, payload = null) {
+      if (isHost()) handleBossInput(myId, action, payload);
+      else publishRoom({ type: 'boss_input', action, payload });
+    }
+    function handleBossInput(pid, action, payload) {
+      const b = levelState.boss;
+      if (!b || b.reformTimer > 0) return;
+      if (action === 'rps' && payload) {
+        b.rpsChoice = payload;
+      } else if (action === 'block_or_bounce') {
+        b.blockWindow = 0.55;
+        for (const bub of b.bubbles) {
+          if (Math.abs(bub.x - (b.x - 120)) < 120) {
+            bub.vx = 520; bub.reflected = true; Sound.click();
+          }
         }
       }
     }
 
-    function applyValve(idx) {
-          const v = levelState.valves[idx];
-          if (v.idx === levelState.seq[levelState.step]) {
-            v.pulled = true;
-            levelState.step++;
-            Sound.click();
-            spawnDust(v.x, v.y - 30, 10, v.color);
-            if (levelState.step >= levelState.seq.length) {
-              if (currentLevel === 10) { levelState.valvesDone = true; Sound.doorOpen(); }
-              else { levelState.door.open = true; Sound.doorOpen(); }
-            }
-          } else {
-            levelState.step = 0;
-            levelState.valves.forEach(vl => vl.pulled = false);
-            levelState.wrongFlash = 0.6;
-            Sound.fail();
-            if (useAI) triggerEmote(buddy, 2, true, true);
-          }
+    function updateBoss(dt) {
+      const b = levelState.boss;
+      if (!b) return;
+      if (b.reformTimer > 0) {
+        b.reformTimer -= dt;
+        if (b.reformTimer <= 0) b.hearts = 3;
+        return;
+      }
+      if (!isHost()) return;
+
+      b.rpsTimer -= dt;
+      if (b.rpsTimer <= 0) {
+        const hands = ['rock', 'paper', 'scissors'];
+        const pick = b.rpsChoice || hands[Math.floor(Math.random() * 3)];
+        const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+        let outcome = 'draw';
+        if (beats[pick] === b.bossRps) outcome = 'win';
+        else if (beats[b.bossRps] === pick) {
+          b.loseStreak++;
+          if (b.loseStreak >= 2) { outcome = 'draw'; b.loseStreak = 0; }
+          else outcome = 'lose';
+        } else b.loseStreak = 0;
+
+        b.rpsResult = outcome;
+        if (outcome === 'win') {
+          b.bubbles.push({ x: b.x - 50, y: b.y + 45, vx: -220, reflected: false });
+          b.bubbles.push({ x: b.x - 50, y: b.y + 20, vx: -240, reflected: false });
+          b.bubbles.push({ x: b.x - 50, y: b.y + 70, vx: -200, reflected: false });
+        } else if (outcome === 'draw') {
+          b.bubbles.push({ x: b.x - 50, y: b.y + 45, vx: -210, reflected: false });
+          b.attackType = 'claw'; b.attackTimer = 1.0;
+        } else {
+          const types = ['claw', 'slam', 'tail'];
+          b.attackType = types[Math.floor(Math.random() * types.length)];
+          b.attackTimer = 1.3;
+        }
+        b.bossRps = hands[Math.floor(Math.random() * 3)];
+        b.rpsChoice = null;
+        b.rpsTimer = Math.max(2.0, 3.3 - (b.stage - 1) * 0.45);
+      }
+
+      if (b.blockWindow > 0) b.blockWindow -= dt;
+      if (b.attackTimer > 0) {
+        b.attackTimer -= dt;
+        if (b.attackTimer <= 0.15 && b.blockWindow <= 0) {
+          b.hearts--; Sound.fail();
+          if (b.hearts <= 0) { b.reformTimer = 5.0; }
+        }
+        if (b.attackTimer <= 0) b.attackType = 'none';
+      }
+
+      for (let i = b.bubbles.length - 1; i >= 0; i--) {
+        const bub = b.bubbles[i];
+        bub.x += bub.vx * dt;
+        if (bub.reflected && bub.x > b.x - 20) {
+          b.hp = Math.max(0, b.hp - 1);
+          b.stage = Math.min(3, Math.floor((b.maxHp - b.hp) / 3) + 1);
+          Sound.doorOpen();
+          b.bubbles.splice(i, 1);
+          continue;
+        }
+        if (!bub.reflected && bub.x < 140) {
+          if (b.blockWindow <= 0) { b.hearts--; Sound.fail(); if (b.hearts <= 0) b.reformTimer = 5.0; }
+          b.bubbles.splice(i, 1);
+        }
+      }
+      if (b.hp <= 0) triggerLevelClear();
+      publishRoom({ type: 'boss_cmd', boss: b });
     }
 
-    // ---------- 9. Physics & Update ----------
+    // ---------- 10. Physics & Level Rules ----------
+    function updateAI(dt) {
+      if (currentLevel !== 0 || activeHumanCount() > 1) return;
+      const board = levelState.platforms.find(p => p.isReadyBoard);
+      if (!board) return;
+      const tx = board.x + board.w * 0.6;
+      if (Math.abs(aiBuddy.x - tx) > 8) { aiBuddy.vx = (tx > aiBuddy.x ? 1 : -1) * 140; aiBuddy.facing = aiBuddy.vx > 0 ? 1 : -1; }
+      else { aiBuddy.vx *= 0.8; aiBuddy.ready = aiBuddy.y < board.y; }
+      aiBuddy.vy += 1250 * dt; aiBuddy.x += aiBuddy.vx * dt; aiBuddy.y += aiBuddy.vy * dt;
+      if (aiBuddy.y + aiBuddy.h >= board.y && aiBuddy.x + aiBuddy.w > board.x && aiBuddy.x < board.x + board.w && aiBuddy.vy >= 0) {
+        aiBuddy.y = board.y - aiBuddy.h; aiBuddy.vy = 0; aiBuddy.onGround = true; aiBuddy.ready = true;
+      } else if (aiBuddy.y + aiBuddy.h >= 465) {
+        aiBuddy.y = 465 - aiBuddy.h; aiBuddy.vy = 0; aiBuddy.onGround = true; aiBuddy.ready = false;
+      }
+    }
+
     function updatePlayer(p, dt) {
-      if (p.emote) { p.emote.timer -= dt; if (p.emote.timer <= 0) p.emote = null; }
+      if (p.emote && (p.emote.timer -= dt) <= 0) p.emote = null;
       p.blinkTimer -= dt; if (p.blinkTimer < -0.15) p.blinkTimer = 2 + Math.random() * 2;
       p.squashX += (1 - p.squashX) * Math.min(1, dt * 14);
       p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
+      if (p.bubbleTimer > 0) { p.bubbleTimer -= dt; return; }
 
-      if (p.bubbleTimer > 0) {
-        p.bubbleTimer -= dt;
-        p.x += (p.safeX - p.x) * Math.min(1, dt * 6);
-        p.y += (p.safeY - p.y) * Math.min(1, dt * 6);
-        return;
-      }
+      const speed = p.transform === 'stretch' ? 310 : 260;
+      const jumpVel = p.transform === 'tall' ? -630 : -510;
+      if (keys.left) { p.vx = -speed; p.facing = -1; }
+      else if (keys.right) { p.vx = speed; p.facing = 1; }
+      else p.vx *= Math.pow(0.001, dt);
+      p.crouch = keys.down && p.onGround;
+      if (keys.jump && p.onGround) { p.vy = jumpVel; p.onGround = false; p.squashX = 0.8; p.squashY = 1.25; Sound.jump(); }
 
-      if (p.isMe) {
-        const accel = 260;
-        if (keys.left) { p.vx = -accel; p.facing = -1; }
-        else if (keys.right) { p.vx = accel; p.facing = 1; }
-        else p.vx *= Math.pow(0.001, dt);
-        p.crouch = keys.down && p.onGround;
-        if (keys.jump && p.onGround) {
-          p.vy = -510; p.onGround = false; p.squashX = 0.8; p.squashY = 1.25;
-          Sound.jump(); spawnDust(p.x + p.w * 0.5, p.y + p.h, 5);
-        }
-      }
-
-      // Conveyor belt push
-      if ((currentLevel === 5 || currentLevel === 10) && p.onGround && p.x + p.w > levelState.conveyor.x && p.x < levelState.conveyor.x + levelState.conveyor.w) {
-        p.x += levelState.conveyor.dir * (currentLevel === 10 ? 84 : 52) * dt;
-      }
-
-      p.vy += 1250 * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-
+      p.vy += 1250 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.x < 10) p.x = 10;
       if (p.x + p.w > VW - 10) p.x = VW - 10 - p.w;
 
-      // Mirror Hall laser wall divider
-      if ((currentLevel === 4 || currentLevel === 9) && !levelState.laserOpen) {
-        const wallX = 500;
-        const onLeft = p.isMe === isHost();
-        if (onLeft && p.x + p.w > wallX - 8) p.x = wallX - 8 - p.w;
-        if (!onLeft && p.x < wallX + 8) p.x = wallX + 8;
-      }
+      // Morph gates
+      if (currentLevel === 4 && levelState.morphGate && Math.abs(p.x - levelState.morphGate.x) < 40) p.transform = 'tall';
+      if (currentLevel === 8 && levelState.mold && Math.abs(p.x - levelState.mold.x) < 45) p.transform = 'hex';
+      if (currentLevel === 10 && levelState.honeyGate && Math.abs(p.x - levelState.honeyGate.x) < 45) p.transform = 'glue';
+
+      // Gate in level 2 opens if crouched/flat
+      if (currentLevel === 2 && levelState.gate && p.crouch && Math.abs(p.x - levelState.gate.x) < 90) levelState.gate.open = true;
 
       const solids = [...(levelState.platforms || [])];
-      if (currentLevel === 1 || currentLevel === 6) {
-        for (const s of levelState.slabs) {
-          if (!s.fallen) solids.push({ x: s.x, y: s.y, w: s.w, h: s.h, slab: s });
-        }
-      }
-
-      const wasGround = p.onGround;
+      if (levelState.slabs) levelState.slabs.forEach(s => { if (!s.fallen) solids.push({ x: s.x, y: s.y, w: s.w, h: s.h, slab: s }); });
       p.onGround = false;
       for (const s of solids) {
+        if (s.isReadyBoard && keys.down) continue; // S drops through floating F2 board
         if (p.x + p.w > s.x && p.x < s.x + s.w && p.vy >= 0 && p.y + p.h >= s.y && p.y + p.h - p.vy * dt <= s.y + 18) {
           p.y = s.y - p.h; p.vy = 0; p.onGround = true;
-          if (!wasGround) { p.squashX = 1.22; p.squashY = 0.8; Sound.land(); }
-          if (s.slab && s.slab.trap) { if (!s.slab.fallen) broadcast({ type: 'slab', i: levelState.slabs.indexOf(s.slab), lvl: currentLevel, seed: levelSeed }); s.slab.fallen = true; Sound.fail(); }
+          if (s.slab && s.slab.trap) { s.slab.fallen = true; stats.deaths[myId] = (stats.deaths[myId] || 0) + 1; }
         }
       }
-
-      if (p.y > VH + 40) { p.bubbleTimer = 0.8; Sound.fail(); }
+      if (p.y > VH + 40) {
+        p.bubbleTimer = 0.8; p.x = p.safeX; p.y = p.safeY; p.vy = 0;
+        stats.deaths[myId] = (stats.deaths[myId] || 0) + 1;
+        consecutiveFails++;
+        Sound.fail();
+      }
     }
 
     function hitsDoor(p, d) {
-      return p.x + p.w > d.x + 8 && p.x < d.x + d.w - 8 && p.y + p.h > d.y + 10 && p.y < d.y + d.h;
+      return d && d.open && p.x + p.w > d.x + 8 && p.x < d.x + d.w - 8 && p.y + p.h > d.y + 10 && p.y < d.y + d.h;
     }
 
     function triggerLevelClear() {
       if (levelClearTimer > 0) return;
-      levelClearTimer = 0.9;
+      levelClearTimer = 0.85;
+      consecutiveFails = 0;
       Sound.doorOpen();
-      spawnDust(me.x + me.w * 0.5, me.y + me.h * 0.5, 18, '#4ADE80');
     }
 
-    let syncTick = 0;
+    let syncTick = 0, dirTick = 0;
     function update(dt) {
-      updateAI(dt);
-      updatePlayer(me, dt);
-      if (useAI) updatePlayer(buddy, dt);
-      else if (buddy.emote && (buddy.emote.timer -= dt) <= 0) buddy.emote = null;
+      const now = performance.now();
+      // Prune 30s expired disconnections
+      for (const [pid, info] of roster.entries()) {
+        if (pid !== myId && info.disconnectedAt && now - info.disconnectedAt > 30000) {
+          roster.delete(pid); peers.delete(pid); buildColorPicker();
+        } else if (pid !== myId && !info.disconnectedAt && now - info.lastSeen > 5000) {
+          info.disconnectedAt = now;
+        }
+      }
 
-      // Update particles & rings
+      if (currentRoom) {
+        updateAI(dt);
+        updatePlayer(me, dt);
+        updateBoss(dt);
+
+        if (levelClearTimer > 0) {
+          levelClearTimer -= dt;
+          if (levelClearTimer <= 0) {
+            if (currentLevel < 11) loadLevel(currentLevel + 1);
+            else {
+              // All 11 cleared -> return to Lobby F1 + show settlement overlay
+              publishRoom({ type: 'stats', stats }, 1);
+              loadLevel(0, true);
+              renderStatsOverlay();
+              document.getElementById('victory-overlay').classList.remove('hidden');
+            }
+          }
+        } else if (currentLevel === 0) {
+          const board = levelState.platforms.find(p => p.isReadyBoard);
+          const allPlayers = [me, ...peers.values(), ...(activeHumanCount() === 1 ? [aiBuddy] : [])];
+          const allOnBoard = allPlayers.length >= 2 && allPlayers.every(p => p.y + p.h <= board.y + 6 && p.x + p.w > board.x && p.x < board.x + board.w);
+          if (allOnBoard) {
+            lobbyCountdown += dt;
+            if (lobbyCountdown >= 3.0) loadLevel(1);
+          } else lobbyCountdown = 0;
+        } else if (currentLevel === 1 && levelState.slabs) {
+          levelState.slabs.forEach(s => { if (s.fallen) s.fallY += 420 * dt; });
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        } else if (currentLevel === 2) {
+          if (levelState.pads) levelState.pads.forEach(pd => { if (Math.abs(me.x - pd.x) < 48) pd.lit = true; });
+          if (levelState.pads && levelState.pads.every(pd => pd.lit)) levelState.door.open = true;
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        } else if (currentLevel === 3) {
+          if (levelState.wrongFlash > 0) levelState.wrongFlash -= dt;
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        } else if (currentLevel === 5) {
+          if (levelState.relayPlates) levelState.relayPlates.forEach(pl => { if (Math.abs(me.x - pl.x) < 48) pl.lit = true; });
+          if (levelState.relayPlates && levelState.relayPlates.every(pl => pl.lit)) levelState.door.open = true;
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        } else if (currentLevel === 6) {
+          const el = levelState.elevator;
+          if (el && Math.abs(me.x - (el.x + 50)) < 70) { el.rising = true; el.y += (el.targetY - el.y) * Math.min(1, dt * 3); if (Math.abs(el.y - el.targetY) < 12) { el.done = true; levelState.door.open = true; } }
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        } else if (currentLevel === 7) {
+          levelState.lightTimer = (levelState.lightTimer + dt) % levelState.lightCycle;
+          levelState.isRedLight = levelState.lightTimer > 2.1;
+          if (levelState.isRedLight && Math.abs(me.vx) > 45) { me.x = me.safeX; me.y = me.safeY; stats.deaths[myId] = (stats.deaths[myId] || 0) + 1; Sound.fail(); }
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        } else if (currentLevel === 8) {
+          levelState.timer = Math.max(0, levelState.timer - dt);
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        } else if (currentLevel === 9) {
+          levelState.beatTimer += dt;
+          const win = (consecutiveFails >= 3 ? 1.25 : 1.0);
+          if (levelState.beatTimer >= levelState.beatPeriod) {
+            levelState.beatTimer = 0;
+            if (keys.jump || win > 1.0) { levelState.progress++; if (levelState.progress >= levelState.goal) levelState.door.open = true; }
+          }
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        } else if (currentLevel === 10) {
+          levelState.ropeSwing += dt * 2.4;
+          if (me.x > 640) { levelState.windCannonHit = true; levelState.door.open = true; }
+          if (hitsDoor(me, levelState.door)) triggerLevelClear();
+        }
+
+        syncTick += dt;
+        if (syncTick > 0.06) {
+          syncTick = 0;
+          publishRoom({ type: 'state', x: me.x, y: me.y, vx: me.vx, vy: me.vy, facing: me.facing, crouch: me.crouch, glue: me.glue, transform: me.transform, ready: me.ready, colorIdx: me.colorIdx, lvl: currentLevel, seed: levelSeed, rev });
+        }
+        dirTick += dt;
+        if (dirTick > 2.5) { dirTick = 0; publishDir(); }
+      }
       particles = particles.filter(pt => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt; return pt.life > 0; });
       pulseRings = pulseRings.filter(r => { r.r += (r.maxR - r.r) * dt * 7; r.life -= dt; return r.life > 0; });
-
-      // Broadcast my state
-      syncTick += dt;
-      if (syncTick > 0.05) {
-        syncTick = 0;
-        broadcast({ type: 'state', x: me.x, y: me.y, vx: me.vx, vy: me.vy, facing: me.facing, crouch: me.crouch, ready: me.ready, lvl: currentLevel, seed: levelSeed, rev, spike: levelState.spikeTimer, laser: levelState.laserTimer });
-        if (!useAI && performance.now() - lastPeerSeen > 4000) { useAI = true; peerId = null; updateRoomUI(); loadLevel(currentLevel); }
-      }
-
-      if (levelClearTimer > 0) {
-        levelClearTimer -= dt;
-        if (levelClearTimer <= 0) {
-          if (currentLevel < 10) loadLevel(currentLevel + 1);
-          else document.getElementById('victory-overlay').classList.remove('hidden');
-        }
-        return;
-      }
-
-      if (currentLevel === 0) {
-        updateReadyBtn();
-        if (me.ready && buddy.ready) {
-          levelState.startCountdown += dt;
-          if (levelState.startCountdown > 0.9) loadLevel(1);
-        } else levelState.startCountdown = 0;
-      } else if (currentLevel === 1 || currentLevel === 6) {
-        for (const s of levelState.slabs) if (s.fallen) s.fallY += 420 * dt;
-        if (hitsDoor(me, levelState.door)) triggerLevelClear();
-      } else if (currentLevel === 2 || currentLevel === 7) {
-        if (levelState.wrongFlash > 0) levelState.wrongFlash -= dt;
-        if (levelState.door.open && hitsDoor(me, levelState.door)) triggerLevelClear();
-      } else if (currentLevel === 3 || currentLevel === 8) {
-        levelState.spikeTimer += dt;
-        const phase = levelState.spikeTimer % levelState.spikeCycle;
-        if (phase >= (levelState.spikeActiveAt || 2.0)) {
-          const z = levelState.spikeZone;
-          if (me.x + me.w > z.x && me.x < z.x + z.w && me.y + me.h > z.y - 22 && me.y < z.y + z.h) {
-            me.bubbleTimer = 0.85; Sound.fail();
-          }
-        }
-        if (hitsDoor(me, levelState.door)) triggerLevelClear();
-      } else if (currentLevel === 4 || currentLevel === 9) {
-        const L = isHost() ? me : buddy, R = isHost() ? buddy : me;
-        const sides = [[L, levelState.leftPlates]];
-        if (!useAI) sides.push([R, levelState.rightPlates]);
-        for (const [who, plates] of sides) for (const pl of plates) {
-          if (who.x + who.w > pl.x + 8 && who.x < pl.x + pl.w - 8 && who.y + who.h >= pl.y - 4) {
-            if (!pl.trap && !pl.locked) { pl.locked = true; Sound.click(); spawnDust(pl.x + pl.w * 0.5, pl.y, 8, '#4ADE80'); }
-            else if (pl.trap && pl.burn <= 0) { pl.burn = 0.8; who.bubbleTimer = who.isMe ? 0.7 : 0; Sound.fail(); }
-          }
-          if (pl.burn > 0) pl.burn -= dt;
-        }
-        const leftDone = levelState.leftPlates.filter(p => !p.trap).every(p => p.locked);
-        const rightDone = levelState.rightPlates.filter(p => !p.trap).every(p => p.locked);
-        if (leftDone && rightDone && !levelState.laserOpen) {
-          levelState.laserOpen = true; levelState.door.open = true; Sound.doorOpen();
-        }
-        if (levelState.door.open && hitsDoor(me, levelState.door)) triggerLevelClear();
-      } else if (currentLevel === 5 || currentLevel === 10) {
-        if (levelState.wrongFlash > 0) levelState.wrongFlash -= dt;
-        levelState.laserTimer += dt;
-        const phase = levelState.laserTimer % levelState.laserCycle;
-        const laserOpen = phase > (currentLevel === 10 ? 1.85 : 2.2);
-        const lp = levelState.leftPlate, rp = levelState.rightPlate;
-        const tSec = performance.now() / 1000;
-        const canSync = currentLevel === 5 || levelState.valvesDone;
-        if (laserOpen && canSync) {
-          const L = isHost() ? me : buddy, R = isHost() ? buddy : me;
-          if (L.x + L.w > lp.x && L.x < lp.x + lp.w && L.y + L.h >= lp.y - 6) lp.hitTime = tSec;
-          if (R.x + R.w > rp.x && R.x < rp.x + rp.w && R.y + R.h >= rp.y - 6) rp.hitTime = tSec;
-          const win = levelState.syncWindow || 0.85;
-          if (Math.abs(lp.hitTime - rp.hitTime) < win && tSec - lp.hitTime < win + 0.05 && !levelState.door.open) {
-            levelState.door.open = true; Sound.doorOpen();
-            broadcast({ type: 'open', lvl: currentLevel, seed: levelSeed });
-            spawnDust(levelState.door.x + 27, levelState.door.y + 36, 16, '#4ADE80');
-          }
-        }
-        if (levelState.door.open && hitsDoor(me, levelState.door)) triggerLevelClear();
-      }
     }
 
-    // ---------- 10. Rendering ----------
+    function renderStatsOverlay() {
+      const box = document.getElementById('stats-table');
+      const rows = Object.keys(stats.deaths).map(pid => {
+        const c = roster.get(pid)?.colorIdx ?? 0;
+        return `<div class="flex justify-between"><span>果冻 #${PALETTE[c].name}</span><span>死亡 ${stats.deaths[pid] || 0} 次</span></div>`;
+      });
+      const stageLines = Object.keys(stats.firstEnter).map(k => `<div class="text-[11px] text-[#7B7267]">第 ${k} 关 · 首进/末进已记录</div>`);
+      box.innerHTML = rows.concat(stageLines).join('') || '<div>本局统计已归档</div>';
+    }
+
+    // ---------- 11. Rendering + Fog Emote Edge Indicator ----------
     function roundRect(x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+      ctx.beginPath(); ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     }
-
     function drawDoor(d) {
+      if (!d) return;
       roundRect(d.x, d.y, d.w, d.h, 14);
-      ctx.fillStyle = d.open ? '#4ADE80' : '#C9C0B1';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#3F3A34';
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(d.x + d.w - 14, d.y + d.h * 0.52, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#3F3A34'; ctx.fill();
+      ctx.fillStyle = d.open ? '#4ADE80' : '#C9C0B1'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#3F3A34'; ctx.stroke();
     }
-
     function drawPlayer(p) {
       ctx.save();
-      const cx = p.x + p.w * 0.5;
-      const bottomY = p.y + p.h;
+      const cx = p.x + p.w * 0.5, bottomY = p.y + p.h;
       ctx.translate(cx, bottomY);
-      const sy = (p.crouch ? 0.72 : 1) * p.squashY;
-      const sx = (p.crouch ? 1.18 : 1) * p.squashX;
+      const sy = (p.crouch ? 0.72 : (p.transform === 'tall' ? 1.42 : 1)) * p.squashY;
+      const sx = (p.crouch ? 1.18 : (p.transform === 'stretch' ? 1.55 : 1)) * p.squashX;
       ctx.scale(sx, sy);
-
-      // Shadow
-      ctx.fillStyle = 'rgba(63,58,52,0.12)';
-      ctx.beginPath(); ctx.ellipse(0, 2, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
-
-      // Body
-      roundRect(-p.w * 0.5, -p.h, p.w, p.h, 13);
-      ctx.fillStyle = p.color; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = p.borderColor; ctx.stroke();
-
-      // Eyes & Blush
-      const eyeOffset = p.facing * 5;
-      if (p.blinkTimer > 0) {
-        ctx.fillStyle = '#3F3A34';
-        ctx.beginPath(); ctx.arc(eyeOffset - 6, -24, 3, 0, Math.PI * 2); ctx.arc(eyeOffset + 6, -24, 3, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.strokeStyle = '#3F3A34'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(eyeOffset - 9, -24); ctx.lineTo(eyeOffset - 3, -24); ctx.moveTo(eyeOffset + 3, -24); ctx.lineTo(eyeOffset + 9, -24); ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      ctx.beginPath(); ctx.arc(eyeOffset - 10, -18, 3, 0, Math.PI * 2); ctx.arc(eyeOffset + 10, -18, 3, 0, Math.PI * 2); ctx.fill();
-
-      if (p.bubbleTimer > 0) {
-        ctx.beginPath(); ctx.arc(0, -p.h * 0.5, 28, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(110,197,255,0.28)'; ctx.fill();
-        ctx.strokeStyle = '#6EC5FF'; ctx.lineWidth = 2.5; ctx.stroke();
-      }
+      roundRect(-p.w * 0.5, -p.h, p.w, p.h, p.transform === 'hex' ? 4 : 13);
+      ctx.fillStyle = p.color; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.borderColor; ctx.stroke();
+      const eo = p.facing * 5;
+      ctx.fillStyle = '#3F3A34';
+      ctx.beginPath(); ctx.arc(eo - 6, -24, 3, 0, Math.PI * 2); ctx.arc(eo + 6, -24, 3, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-
-      // Floating Emote Bubble (no name tags!)
-      if (p.emote) {
-        const em = p.emote;
-        const bx = cx, by = p.y - 26 - (em.emph ? Math.sin(performance.now() * 0.04) * 3 : 0);
-        const r = em.emph ? 21 : 16;
-        ctx.save();
-        ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#FFFFFF'; ctx.fill();
-        ctx.lineWidth = em.emph ? 3 : 2;
-        ctx.strokeStyle = em.kind === 1 ? '#22C55E' : em.kind === 2 ? '#EF4444' : '#F59E0B';
-        ctx.stroke();
-        ctx.font = `700 ${em.emph ? 22 : 17}px Fredoka, sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.fillText(em.kind === 1 ? '✓' : em.kind === 2 ? '✕' : '?', bx, by + 1);
-        ctx.restore();
-      }
+      drawEmoteBubble(p, cx, p.y - 26);
+    }
+    function drawEmoteBubble(p, bx, by) {
+      if (!p.emote) return;
+      const em = p.emote;
+      const pad = 22;
+      const cx = Math.max(pad, Math.min(VW - pad, bx));
+      const cy = Math.max(pad + 42, Math.min(VH - pad, by));
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = em.kind === 1 ? '#22C55E' : em.kind === 2 ? '#EF4444' : '#F59E0B';
+      ctx.stroke();
+      ctx.font = '700 17px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillText(em.kind === 1 ? '✓' : em.kind === 2 ? '✕' : '?', cx, cy + 1);
+      ctx.restore();
     }
 
     function render() {
       ctx.clearRect(0, 0, VW, VH);
       ctx.fillStyle = '#FFFDF9'; ctx.fillRect(0, 0, VW, VH);
 
-      // Soft decorative clouds
-      ctx.fillStyle = '#F3ECE0';
-      ctx.beginPath(); ctx.arc(160, 110, 34, 0, Math.PI * 2); ctx.arc(198, 104, 42, 0, Math.PI * 2); ctx.arc(236, 112, 28, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(760, 130, 28, 0, Math.PI * 2); ctx.arc(792, 124, 36, 0, Math.PI * 2); ctx.arc(824, 132, 24, 0, Math.PI * 2); ctx.fill();
-
-      // Platforms
       for (const pl of levelState.platforms || []) {
         roundRect(pl.x, pl.y, pl.w, pl.h, 8);
         ctx.fillStyle = pl.color; ctx.fill();
       }
 
       if (currentLevel === 0) {
-        const pad = levelState.readyPad;
-        roundRect(pad.x, pad.y, pad.w, pad.h, 7);
-        ctx.fillStyle = (me.ready && buddy.ready) ? '#4ADE80' : '#FDE68A';
-        ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#3F3A34'; ctx.stroke();
-        drawDoor(levelState.door);
-      } else if (currentLevel === 1 || currentLevel === 6) {
-        for (const s of levelState.slabs) {
-          roundRect(s.x, s.y + s.fallY, s.w, s.h, 8);
-          ctx.fillStyle = s.fallen ? '#FCA5A5' : '#D7CFC0';
-          ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#3F3A34'; ctx.stroke();
-          if (!s.fallen) {
-            ctx.font = '700 18px Fredoka, sans-serif'; ctx.textAlign = 'center';
-            ctx.fillStyle = s.trap ? 'rgba(255,107,107,0.45)' : 'rgba(56,193,114,0.45)';
-            ctx.fillText(s.trap ? '×' : '●', s.x + s.w * 0.5, s.y - 16);
-          }
+        if (lobbyCountdown > 0) {
+          ctx.font = '700 32px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#3F3A34';
+          ctx.fillText(Math.ceil(3 - lobbyCountdown), VW * 0.5, 130);
         }
         drawDoor(levelState.door);
-      } else if (currentLevel === 2 || currentLevel === 7) {
-        levelState.seq.forEach((ci, idx) => {
-          const sx = (currentLevel === 7 ? 400 : 435) + idx * 70;
-          ctx.beginPath(); ctx.arc(sx, 130, 22, 0, Math.PI * 2);
-          ctx.fillStyle = levelState.colors[ci];
-          ctx.globalAlpha = idx < levelState.step ? 0.35 : 1;
-          ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3F3A34'; ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (currentLevel === 1 && levelState.slabs) {
+        levelState.slabs.forEach(s => {
+          roundRect(s.x, s.y + s.fallY, s.w, s.h, 7);
+          ctx.fillStyle = s.fallen ? '#FCA5A5' : '#D7CFC0'; ctx.fill(); ctx.strokeStyle = '#3F3A34'; ctx.lineWidth = 2; ctx.stroke();
         });
-        for (const v of levelState.valves) {
-          ctx.fillStyle = '#3F3A34'; ctx.fillRect(v.x - 4, v.y - 46, 8, 46);
-          ctx.beginPath(); ctx.arc(v.x, v.y - (v.pulled ? 28 : 48), 18, 0, Math.PI * 2);
-          ctx.fillStyle = v.color; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3F3A34'; ctx.stroke();
-        }
-        if (levelState.wrongFlash > 0) {
-          ctx.fillStyle = `rgba(255,107,107,${levelState.wrongFlash * 0.25})`; ctx.fillRect(0, 0, VW, VH);
-        }
         drawDoor(levelState.door);
-      } else if (currentLevel === 3 || currentLevel === 8) {
-        const phase = levelState.spikeTimer % levelState.spikeCycle;
-        const activeAt = levelState.spikeActiveAt || 2.0;
-        const active = phase >= activeAt;
-        const ratio = Math.min(1, phase / activeAt);
-        roundRect(680, 62, 220, 18, 9); ctx.fillStyle = '#EAE3D7'; ctx.fill();
-        roundRect(680, 62, 220 * (active ? 1 : ratio), 18, 9); ctx.fillStyle = active ? '#FF6B6B' : '#4ADE80'; ctx.fill();
-        const z = levelState.spikeZone;
-        ctx.fillStyle = active ? '#FF6B6B' : 'rgba(255,107,107,0.18)';
-        for (let sx = z.x; sx < z.x + z.w; sx += 24) {
-          ctx.beginPath(); ctx.moveTo(sx, z.y); ctx.lineTo(sx + 12, z.y - (active ? 26 : 8)); ctx.lineTo(sx + 24, z.y); ctx.fill();
-        }
+      } else if (currentLevel === 2) {
+        (levelState.pads || []).forEach(pd => { ctx.fillStyle = pd.lit ? '#4ADE80' : '#FDE68A'; ctx.fillRect(pd.x, pd.y, pd.w, pd.h); });
+        if (levelState.gate && !levelState.gate.open) { ctx.fillStyle = '#C9C0B1'; ctx.fillRect(levelState.gate.x, levelState.gate.y, levelState.gate.w, levelState.gate.h); }
         drawDoor(levelState.door);
-      } else if (currentLevel === 4 || currentLevel === 9) {
-        if (!levelState.laserOpen) { ctx.fillStyle = 'rgba(255,107,107,0.22)'; ctx.fillRect(496, 0, 8, 460); }
-        // 每人只能看到队友那一侧的陷阱
-        for (const [plates, show] of [[levelState.leftPlates, !isHost()], [levelState.rightPlates, isHost()]]) {
-          for (const pl of plates) {
-            roundRect(pl.x, pl.y, pl.w, pl.h, 6);
-            ctx.fillStyle = pl.locked ? '#4ADE80' : pl.burn > 0 ? '#FF6B6B' : (show && pl.trap ? '#FFE0DC' : '#D7CFC0'); ctx.fill();
-            if (show) {
-              ctx.font = '700 16px Fredoka, sans-serif'; ctx.textAlign = 'center';
-              ctx.fillStyle = pl.trap ? '#FF6B6B' : '#38C172';
-              ctx.fillText(pl.trap ? '×' : '●', pl.x + pl.w * 0.5, pl.y - 12);
-            }
-          }
-        }
+      } else if (currentLevel === 3) {
+        (levelState.seq || []).forEach((ci, idx) => {
+          ctx.beginPath(); ctx.arc(380 + idx * 70, 120, 20, 0, Math.PI * 2);
+          ctx.fillStyle = levelState.colors[ci]; ctx.globalAlpha = idx < levelState.step ? 0.35 : 1; ctx.fill(); ctx.globalAlpha = 1;
+        });
+        (levelState.valves || []).forEach(v => { ctx.beginPath(); ctx.arc(v.x, v.y - (v.pulled ? 26 : 46), 16, 0, Math.PI * 2); ctx.fillStyle = v.color; ctx.fill(); });
         drawDoor(levelState.door);
-      } else if (currentLevel === 5 || currentLevel === 10) {
-        const cv = levelState.conveyor;
-        roundRect(cv.x, cv.y, cv.w, cv.h, 5); ctx.fillStyle = '#C9C0B1'; ctx.fill();
-        if (currentLevel === 10) {
-          levelState.seq.forEach((ci, idx) => {
-            const sx = 280 + idx * 70;
-            ctx.beginPath(); ctx.arc(sx, 128, 22, 0, Math.PI * 2);
-            ctx.fillStyle = levelState.colors[ci];
-            ctx.globalAlpha = idx < levelState.step ? 0.3 : 1;
-            ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3F3A34'; ctx.stroke(); ctx.globalAlpha = 1;
-          });
-          for (const v of levelState.valves) {
-            ctx.fillStyle = '#3F3A34'; ctx.fillRect(v.x - 4, v.y - 46, 8, 46);
-            ctx.beginPath(); ctx.arc(v.x, v.y - (v.pulled ? 28 : 48), 18, 0, Math.PI * 2);
-            ctx.fillStyle = v.color; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3F3A34'; ctx.stroke();
-          }
-          if (levelState.wrongFlash > 0) {
-            ctx.fillStyle = `rgba(255,107,107,${levelState.wrongFlash * 0.25})`; ctx.fillRect(0, 0, VW, VH);
-          }
-        }
-        const phase = levelState.laserTimer % levelState.laserCycle;
-        const laserOpen = phase > (currentLevel === 10 ? 1.85 : 2.2);
-        if (!laserOpen && !levelState.door.open) {
-          ctx.fillStyle = 'rgba(255,107,107,0.32)';
-          ctx.fillRect(currentLevel === 10 ? 684 : 486, 120, 28, 340);
-        }
-        roundRect(currentLevel === 10 ? 580 : 380, 62, 240, 16, 8); ctx.fillStyle = '#EAE3D7'; ctx.fill();
-        roundRect(currentLevel === 10 ? 580 : 380, 62, 240 * (phase / levelState.laserCycle), 16, 8);
-        ctx.fillStyle = laserOpen ? '#4ADE80' : '#FF8A7A'; ctx.fill();
-        for (const pl of [levelState.leftPlate, levelState.rightPlate]) {
-          roundRect(pl.x, pl.y, pl.w, pl.h, 6);
-          const ready = currentLevel === 5 || levelState.valvesDone;
-          ctx.fillStyle = levelState.door.open ? '#4ADE80' : (ready ? '#FDE68A' : '#D7CFC0');
-          ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#3F3A34'; ctx.stroke();
-        }
+      } else if (currentLevel === 4) {
+        const mg = levelState.morphGate;
+        ctx.fillStyle = 'rgba(74,222,128,0.28)'; ctx.fillRect(mg.x, mg.y, mg.w, mg.h);
         drawDoor(levelState.door);
-      }
-
-      // Pulse Rings
-      for (const r of pulseRings) {
-        ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-        ctx.strokeStyle = r.color; ctx.globalAlpha = Math.max(0, r.life / 0.6); ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (currentLevel === 5) {
+        (levelState.relayPlates || []).forEach(pl => { ctx.fillStyle = pl.lit ? '#4ADE80' : '#D7CFC0'; ctx.fillRect(pl.x, pl.y, pl.w, pl.h); });
+        drawDoor(levelState.door);
+      } else if (currentLevel === 6) {
+        const el = levelState.elevator;
+        ctx.fillStyle = el.done ? '#4ADE80' : '#FDE68A'; ctx.fillRect(el.x, el.y, el.w, el.h);
+        drawDoor(levelState.door);
+      } else if (currentLevel === 7) {
+        ctx.beginPath(); ctx.arc(500, 100, 26, 0, Math.PI * 2);
+        ctx.fillStyle = levelState.isRedLight ? '#EF4444' : '#4ADE80'; ctx.fill();
+        drawDoor(levelState.door);
+      } else if (currentLevel === 8) {
+        ctx.fillStyle = '#E7E1D6'; ctx.fillRect(levelState.wallX - 5, 160, 10, 300);
+        drawDoor(levelState.door);
+      } else if (currentLevel === 9) {
+        const pulse = 0.5 + 0.5 * Math.sin((levelState.beatTimer / levelState.beatPeriod) * Math.PI * 2);
+        ctx.beginPath(); ctx.arc(500, 110, 22 + pulse * 18, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,138,122,0.55)'; ctx.fill();
+        drawDoor(levelState.door);
+      } else if (currentLevel === 10) {
+        ctx.fillStyle = 'rgba(251,146,60,0.35)'; ctx.fillRect(levelState.honeyGate.x, levelState.honeyGate.y, levelState.honeyGate.w, levelState.honeyGate.h);
+        drawDoor(levelState.door);
+      } else if (currentLevel === 11 && levelState.boss) {
+        const b = levelState.boss;
+        // Monster body
+        roundRect(b.x - 65, b.y - 20, 130, 140, 28);
+        ctx.fillStyle = '#A78BFA'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3F3A34'; ctx.stroke();
+        // HP bar + hearts + synchronized RPS countdown
+        ctx.fillStyle = '#EAE3D7'; ctx.fillRect(300, 46, 400, 16);
+        ctx.fillStyle = '#EF4444'; ctx.fillRect(300, 46, 400 * (b.hp / b.maxHp), 16);
+        ctx.font = '700 18px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#3F3A34';
+        ctx.fillText(`♥ ${b.hearts}  |  RPS ${Math.max(0, b.rpsTimer).toFixed(1)}s  |  ${b.bossRps}`, 500, 92);
+        for (const bub of b.bubbles) {
+          ctx.beginPath(); ctx.arc(bub.x, bub.y, 16, 0, Math.PI * 2);
+          ctx.fillStyle = bub.reflected ? '#4ADE80' : '#6EC5FF'; ctx.fill();
+        }
       }
 
       // Players
-      drawPlayer(buddy);
+      if (currentLevel === 0 && activeHumanCount() === 1) drawPlayer(aiBuddy);
+      for (const p of peers.values()) drawPlayer(p);
       drawPlayer(me);
 
-      // Particles
-      for (const pt of particles) {
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-        ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fill(); ctx.globalAlpha = 1;
+      // Fog around own answer (only other players' emote bubbles show through/at screen edge)
+      if (inMatch && currentLevel !== 11) {
+        const fogGrad = ctx.createRadialGradient(me.x + me.w * 0.5, me.y + me.h * 0.5, 110, me.x + me.w * 0.5, me.y + me.h * 0.5, 290);
+        fogGrad.addColorStop(0, 'rgba(255,253,249,0)');
+        fogGrad.addColorStop(1, 'rgba(255,253,249,0.72)');
+        ctx.fillStyle = fogGrad; ctx.fillRect(0, 0, VW, VH);
+        for (const p of peers.values()) drawEmoteBubble(p, p.x + p.w * 0.5, p.y - 34);
       }
+
+      for (const pt of particles) { ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); }
     }
 
-    // ---------- 11. UI Sync & Controls ----------
+    // ---------- 12. HUD & Modals ----------
     function updateRoomUI() {
       const txt = document.getElementById('ui-room-text');
       const dot = document.getElementById('ui-dot');
-      if (txt) txt.textContent = t().roomLabel(useAI ? 1 : 2);
-      if (dot) dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (useAI ? 'bg-[#F59E0B]' : 'bg-[#4ADE80] animate-pulse');
-    }
-
-    function updateReadyBtn() {
-      const btn = document.getElementById('btn-ready');
-      if (!btn || currentLevel !== 0) return;
-      btn.textContent = me.ready ? t().readyCancel : t().readyBtn;
-      btn.style.background = me.ready ? '#4ADE80' : '#FF8A7A';
-      btn.style.borderColor = me.ready ? '#22C55E' : '#E06150';
+      if (txt) txt.textContent = currentRoom ? `${currentRoom.name} (${activeHumanCount()}/${currentRoom.maxPlayers})` : '大厅';
+      if (dot) dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (currentRoom ? 'bg-[#4ADE80]' : 'bg-[#F59E0B]');
     }
 
     function updateHUD() {
       const tr = t();
       document.getElementById('ui-title').textContent = tr.title;
-      document.getElementById('ui-level').textContent = tr.levels[currentLevel].name;
+      document.getElementById('ui-level').textContent = String(currentLevel);
       document.getElementById('ui-reset').textContent = tr.reset;
-      const shareEl = document.getElementById('ui-share');
-      if (shareEl) shareEl.textContent = tr.share;
+      document.getElementById('ui-share').textContent = tr.share;
       document.getElementById('ui-move').textContent = tr.move;
       document.getElementById('ui-jump').textContent = tr.jump;
       document.getElementById('vic-title').textContent = tr.vicTitle;
       document.getElementById('vic-sub').textContent = tr.vicSub;
       document.getElementById('btn-play-again').textContent = tr.playAgain;
       updateRoomUI();
-      updateReadyBtn();
+
+      // Disable level jump pills during active match (no mid-match join/skip)
       document.querySelectorAll('.lvl-pill').forEach(btn => {
         const idx = Number(btn.dataset.goto);
-        btn.className = idx === currentLevel
-          ? 'lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0 bg-[#FF8A7A] text-white'
-          : 'lvl-pill px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0 text-[#6E665B] hover:bg-[#EFE9DF]';
-        if (idx === currentLevel) { // 当前关卡滚到可见位置
-          const b = btn.getBoundingClientRect(), w = btn.parentElement.getBoundingClientRect();
-          btn.parentElement.scrollLeft += b.left - w.left - (w.width - b.width) / 2;
-        }
+        const active = idx === currentLevel;
+        btn.className = `lvl-pill px-1.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition shrink-0 ${active ? 'bg-[#FF8A7A] text-white' : 'text-[#6E665B] hover:bg-[#EFE9DF]'} ${inMatch ? 'disabled-lvl' : ''}`;
       });
     }
 
-    document.querySelectorAll('.lvl-pill').forEach(btn => btn.addEventListener('click', () => loadLevel(Number(btn.dataset.goto))));
+    document.getElementById('btn-room').addEventListener('click', () => {
+      document.getElementById('room-list-overlay').classList.remove('hidden');
+      renderRoomList();
+    });
+    document.getElementById('btn-open-create').addEventListener('click', () => document.getElementById('create-room-modal').classList.remove('hidden'));
+    document.getElementById('btn-cancel-create').addEventListener('click', () => document.getElementById('create-room-modal').classList.add('hidden'));
+    document.getElementById('btn-confirm-create').addEventListener('click', () => {
+      const name = (document.getElementById('inp-room-name').value || '').trim() || '快乐果冻房';
+      const maxPlayers = Math.max(2, Math.min(6, Number(document.getElementById('sel-room-max').value) || 4));
+      const pwdRaw = (document.getElementById('inp-room-pwd').value || '').trim();
+      const pwd = /^\d{4}$/.test(pwdRaw) ? pwdRaw : '';
+      const id = 'r_' + Math.random().toString(36).slice(2, 9);
+      document.getElementById('create-room-modal').classList.add('hidden');
+      document.getElementById('room-list-overlay').classList.add('hidden');
+      enterRoom({ id, name, maxPlayers, pwd, joinOrder: Date.now() });
+    });
+    document.getElementById('btn-quick-solo').addEventListener('click', () => {
+      document.getElementById('room-list-overlay').classList.add('hidden');
+      enterRoom({ id: 'solo_' + Math.random().toString(36).slice(2, 7), name: '单人试玩房', maxPlayers: 6, pwd: '', joinOrder: Date.now() });
+    });
+    document.getElementById('btn-pwd-cancel').addEventListener('click', () => { pendingJoinRoom = null; document.getElementById('pwd-modal').classList.add('hidden'); });
+    document.getElementById('btn-pwd-ok').addEventListener('click', () => {
+      const val = (document.getElementById('inp-join-pwd').value || '').trim();
+      if (!pendingJoinRoom || val !== pendingJoinRoom.pwd) { showToast('密码错误'); return; }
+      const r = pendingJoinRoom; pendingJoinRoom = null;
+      document.getElementById('pwd-modal').classList.add('hidden');
+      document.getElementById('room-list-overlay').classList.add('hidden');
+      enterRoom({ id: r.id, name: r.name, maxPlayers: r.maxPlayers, pwd: r.pwd, joinOrder: Date.now() });
+    });
+
+    document.querySelectorAll('.lvl-pill').forEach(btn => btn.addEventListener('click', () => { if (!inMatch) loadLevel(Number(btn.dataset.goto)); }));
     document.getElementById('btn-lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; updateHUD(); });
     document.getElementById('btn-mute').addEventListener('click', (e) => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; });
     document.getElementById('btn-reset').addEventListener('click', () => loadLevel(currentLevel));
-    document.getElementById('btn-play-again').addEventListener('click', () => loadLevel(0));
-    document.getElementById('btn-ready').addEventListener('click', () => { triggerEmote(me, 1); updateReadyBtn(); });
+    document.getElementById('btn-play-again').addEventListener('click', () => document.getElementById('victory-overlay').classList.add('hidden'));
 
-    // Share Link Copy (safe fallback with execCommand)
-    document.getElementById('btn-room').addEventListener('click', () => {
-      const url = location.href;
-      const inp = document.createElement('input');
-      inp.value = url;
-      document.body.appendChild(inp);
-      inp.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(inp);
+    function showToast(msg) {
       const toast = document.getElementById('toast');
-      toast.textContent = t().copied;
-      toast.classList.remove('hidden');
+      toast.textContent = msg; toast.classList.remove('hidden');
       setTimeout(() => toast.classList.add('hidden'), 1600);
+    }
+    document.getElementById('btn-share').addEventListener('click', () => {
+      const inp = document.createElement('input'); inp.value = location.href; document.body.appendChild(inp);
+      inp.select(); try { document.execCommand('copy'); } catch {} document.body.removeChild(inp);
+      showToast(t().copied);
     });
 
-    // ---------- 12. Game Loop ----------
     let lastTime = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
-      update(dt);
-      render();
+      update(dt); render();
       requestAnimationFrame(loop);
     }
-
-    window.addEventListener('load', () => {
-      resizeCanvas();
-      loadLevel(0, true);
-      requestAnimationFrame(loop);
-    });
+    window.addEventListener('load', () => { resizeCanvas(); updateHUD(); requestAnimationFrame(loop); });
   </script>
 </body>
 </html>
